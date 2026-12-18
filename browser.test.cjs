@@ -65,6 +65,19 @@ async function mobile(browser) {
   assert.equal(await page.isDisabled('#avoid'),true)
   await page.waitForFunction(()=>[...document.querySelectorAll('.card')].every(c=>!c.style.pointerEvents))
   await snap('next')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.evaluate(() => {
+    game = Scoundrel.start(Scoundrel.cards)
+    game.health = 2
+    render()
+  })
+  await page.tap('#card0')
+  await page.tap('#options button:first-child')
+  assert.equal(await page.isVisible('#graveyard.current'),true)
+  assert.equal(await page.isVisible('#danger'),false)
+  await snap('graveyard')
+  await page.getByRole('button',{name:'Play again'}).tap()
+  assert.equal(await page.isVisible('main'),true)
   await page.close()
 }
 
@@ -229,6 +242,13 @@ async function test() {
     await page.getByRole('button',{name:'Back to game'}).click()
     assert.equal(await page.isVisible('main'),true)
     assert.match(await track(),dungeonTrack)
+    assert.equal(await page.evaluate(()=>JSON.stringify(game)),beforeWin)
+    await page.click('#death')
+    assert.equal(await scene(),'graveyard')
+    assert.equal(await page.textContent('#heading'),'You have fallen')
+    assert.match(await page.textContent('#message'),/Final score: -208/)
+    assert.equal(await ambientCount(),0)
+    await page.getByRole('button',{name:'Back to game'}).click()
     assert.equal(await page.evaluate(()=>JSON.stringify(game)),beforeWin)
     await setHealth(20)
     assert.equal(await scene(),'dungeon')
@@ -435,8 +455,15 @@ async function test() {
     }
     assert.equal(await page.textContent('#heading'),'You have fallen')
     assert.match(await track(),dungeonTrack)
-    assert.equal(await scene(),'dungeon')
+    assert.equal(await scene(),'graveyard')
+    assert.equal(await page.isVisible('main'),false)
+    assert.match(await page.textContent('#message'),/Final score: -8/)
+    assert.doesNotMatch(await valley(),/valley\.svg/)
+    await page.evaluate(() => Promise.all(document.querySelector('.ambience').getAnimations().map(a=>a.finished)))
+    await page.screenshot({path:join(tmpdir(),'scoundrel-graveyard.png')})
     await page.click('#options button')
+    assert.equal(await scene(),'dungeon')
+    assert.equal(await page.isVisible('main'),true)
     await page.evaluate(() => {
       game = Scoundrel.start([Scoundrel.cards[26],Scoundrel.cards[25]])
       game.turn = 15
@@ -449,6 +476,7 @@ async function test() {
     await silence()
     await page.click('#options button:first-child')
     assert.equal(await page.textContent('#heading'),'You have fallen')
+    assert.equal(await scene(),'graveyard')
     assert.deepEqual(await heard(),['attack','punch'])
     await page.click('#options button')
     await page.evaluate(() => {

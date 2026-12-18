@@ -191,8 +191,9 @@ function addCard(card, slot) {
 
 function render() {
   const g = game
-  const won = g.score !== null && g.health > 0
-  effects.enterRoom(g.turn, roomsAvoided, won)
+  const ending = g.score === null ? null : g.health > 0 ? 'escape' : 'graveyard'
+  const won = ending === 'escape'
+  effects.enterRoom(g.turn, roomsAvoided, ending)
   if (won !== victory) {
     victory = won
     playMusic()
@@ -257,10 +258,17 @@ $('room-up').onclick = () => adjustRoom(0,-.5)
 $('room-down').onclick = () => adjustRoom(0,.5)
 adjustRoom(0)
 $('next-room').onclick = effects.previewNext
-$('win').onclick = () => {
+$('win').onclick = () => previewResult(true)
+$('death').onclick = () => previewResult(false)
+function previewResult(won) {
   const run = game
-  game = {...run, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
-    discard:[...run.discard, ...run.deck, ...run.room], score:run.health}
+  if (won) {
+    game = {...run, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
+      discard:[...run.discard, ...run.deck, ...run.room], score:run.health}
+  } else {
+    game = {...run, health:0}
+    game.score = Scoundrel.deathScore(game)
+  }
   render()
   showResult(() => {
     game = run
@@ -272,7 +280,7 @@ document.addEventListener('keydown', event => {
   $('developer').hidden = !$('developer').hidden
   saveSettings()
   // Leave any previewed room.
-  if ($('developer').hidden) effects.enterRoom(game.turn, roomsAvoided, victory)
+  if ($('developer').hidden && game.score === null) effects.enterRoom(game.turn, roomsAvoided)
 })
 $('avoid').innerHTML = icon('avoid')+' Avoid room'
 $('avoid').onclick = () => {

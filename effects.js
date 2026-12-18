@@ -34,8 +34,8 @@ const effects = (() => {
   }
 
   let previewIndex = 0
-  function enterRoom(turn, avoided = 0, won = false) {
-    if (won) return showRoom(true, 'escape')
+  function enterRoom(turn, avoided = 0, ending) {
+    if (ending) return showRoom(true, ending)
     previewIndex = turn - 1 + avoided
     showRoom(previewIndex !== 0)
   }
@@ -53,6 +53,7 @@ const effects = (() => {
     from?.classList.remove('current')
     to.classList.add('current')
     ambience.dataset.room = to.id
+    ambience.classList.toggle('ending',to.classList.contains('ending'))
     if (reduced.matches || !animate) return
 
     // Fade only the outgoing arch so the next room always covers the viewport.

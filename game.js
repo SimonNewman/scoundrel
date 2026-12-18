@@ -60,6 +60,11 @@ const Scoundrel = (() => {
     return Math.max(0, card.value - (armed ? g.weapon.value : 0))
   }
 
+  function deathScore(g) {
+    return [...g.deck, ...g.room].reduce((score, c) =>
+      c.type === 'monster' ? score - c.value : score, g.health)
+  }
+
   function take(g, card, armed = false) {
     const index = g.room.indexOf(card)
     if (g.score !== null || index < 0 || (armed && !canStrike(g, card))) return
@@ -78,8 +83,7 @@ const Scoundrel = (() => {
       ;(armed ? g.slain : g.discard).push(card)
     }
     if (g.health <= 0) {
-      g.score = [...g.deck, ...g.room].reduce((score, c) =>
-        c.type === 'monster' ? score - c.value : score, g.health)
+      g.score = deathScore(g)
     } else if (!g.deck.length && !g.room.length) {
       g.score = g.health + (g.health === 20 && card.type === 'potion' ? card.value : 0)
     } else if (g.taken === 3) {
@@ -89,6 +93,6 @@ const Scoundrel = (() => {
       g.room.push(...g.deck.splice(0, 3))
     }
   }
-  return { cards, rooms, shuffle, start, canAvoid, avoid, canStrike, damage, take }
+  return { cards, rooms, shuffle, start, canAvoid, avoid, canStrike, damage, deathScore, take }
 })()
 if (typeof module !== 'undefined') module.exports = Scoundrel

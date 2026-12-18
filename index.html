@@ -18,7 +18,8 @@
     <img id="ice" src="art/rooms/wide/ice.png" alt="">
     <img id="forge" src="art/rooms/wide/forge.png" alt="">
     <img id="vault" src="art/rooms/wide/vault.png" alt="">
-    <img id="escape" src="art/rooms/wide/escape.png" alt="" fetchpriority="low">
+    <img id="escape" class="ending" src="art/rooms/wide/escape.png" alt="" fetchpriority="low">
+    <img id="graveyard" class="ending" src="art/rooms/wide/graveyard.png" alt="" fetchpriority="low">
   </div>
   <div class="ambience" aria-hidden="true">
     <div class="torch"><i></i><i></i><i></i><i></i></div>
@@ -89,7 +90,10 @@
         <button id="room-down" aria-label="Move background down">↓</button>
       </div>
       <button id="next-room" title="Preview the next background without playing cards">Next room</button>
-      <button id="win" title="Show a win with your current health">Win</button>
+      <div class="endings">
+        <button id="win" title="Show a win with your current health">Win</button>
+        <button id="death" title="Preview death in the current room">Death</button>
+      </div>
     </section>
     <div class="sr" role="status" id="status"></div>
     <div id="effects" aria-hidden="true"></div>

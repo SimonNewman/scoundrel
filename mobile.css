@@ -65,7 +65,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     .pile span{display:block}
   }
 
-  dialog,[data-room="escape"] ~ dialog{
+  dialog,.ending ~ #prompt{
     width:min(540px,85vw);max-height:calc(100dvh - 24px);padding:16px;font-size:16px
   }
   h2{font-size:22px;margin-bottom:10px}
@@ -76,5 +76,6 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #message img{height:min(28dvh,120px);margin-bottom:6px}
   .rules{max-height:calc(100dvh - 155px);overflow:auto;padding:0 6px}
   .rules p:first-child{margin-top:0}
-  [data-room="escape"] ~ dialog{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}
+  .ending ~ #prompt{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}
+  .ending ~ #prompt:has(button:only-child){width:clamp(234px,42vw,420px);padding:10px}
 }
