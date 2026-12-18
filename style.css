@@ -171,10 +171,10 @@ h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
   }
   .card:hover .drift{--reflection-x:var(--x,0);--reflection-y:var(--y,0)}
   @keyframes drift{
-    0%,100%{translate:-.09cqw -.28cqw;--pitch:1.75;--yaw:-1.4;rotate:-.85deg}
-    35%{translate:.13cqw .14cqw;--pitch:-.7;--yaw:2.3;rotate:.6deg}
-    55%{translate:.08cqw .28cqw;--pitch:-1.75;--yaw:1.15;rotate:.95deg}
-    80%{translate:-.13cqw -.09cqw;--pitch:.5;--yaw:-2.1;rotate:-.45deg}
+    0%,100%{translate:-.075cqw -.24cqw;--pitch:1.5;--yaw:-1.2;rotate:-.75deg}
+    35%{translate:.11cqw .12cqw;--pitch:-.6;--yaw:1.95;rotate:.53deg}
+    55%{translate:.07cqw .24cqw;--pitch:-1.5;--yaw:.98;rotate:.83deg}
+    80%{translate:-.11cqw -.075cqw;--pitch:.45;--yaw:-1.8;rotate:-.38deg}
   }
   .surface{
     translate:0;scale:1;transform:perspective(65cqw) rotateX(0) rotateY(0);
