@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" fill="white">
+  <path id="star" d="M-1-9H1V-4H2V-2H4V-1H8V1H4V2H2V4H1V9H-1V4H-2V2H-4V1H-8V-1H-4V-2H-2V-4H-1Z" transform="translate(22 18)"/>
+  <use href="#star" transform="translate(60 69) scale(.7)"/>
+  <use href="#star" transform="translate(78 23) scale(.45)"/>
+  <use href="#star" transform="translate(21 60) scale(.5)"/>
+  <path d="M6 48h3v3H6zM48 5h2v2h-2zM64 45h3v3h-3zM42 88h2v2h-2zM95 60h2v2h-2zM58 98h3v3h-3zM12 100h2v2h-2zM103 13h3v3h-3zM55 26h2v2h-2zM19 78h3v3h-3z"/>
+</svg>

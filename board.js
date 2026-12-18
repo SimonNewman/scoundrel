@@ -1,0 +1,238 @@
+const $ = id => document.getElementById(id)
+const dialog = document.querySelector('dialog')
+const paths = {
+  sound: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 5h1v1h1v4h-1v1h-1V9h1V7h-1ZM13 2h1v1h1v2h1v6h-1v2h-1v1h-1v-2h1V4h-1Z',
+  mute: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
+  help: 'M1 2h5v1h1v1h2V3h1V2h5v1h1v11h-6v1H6v-1H0V3h1ZM2 4v8h4v1h1V6H6V5H5V4ZM14 4h-3v1h-1v1H9v7h1v-1h4Z',
+  restart: 'M1 2h2v2h1V3h2V2h6v1h2v2h1v6h-1v2h-2v1H6v-1H4v-2h2v1h5v-1h1v-1h1V6h-1V5h-1V4H7v1H5v1h2v2H1Z',
+  monster: 'M4 1h8v1h2v2h1v7h-2v1h-1v3h-2v-2H9v2H7v-2H6v2H4v-3H3v-1H1V4h1V2h2ZM3 6v3h4V7H5V6ZM13 6h-2v1H9v2h4ZM7 10v2h2v-2Z',
+  weapon: 'M11 1h4v4h-1v1h-1v1h-1v1h-1v1h-1v1H8v1h1v1h1v2H8v-1H7v-1H6v1H5v1H4v1H1v-3h1v-1h1v-1h1V9H3V8H2V6h2v1h1v1h1V6h1V5h1V4h1V3h1V2h1Z',
+  potion: 'M5 1h6v2h-1v3h2v1h1v1h1v5h-1v1h-1v1H4v-1H3v-1H2V8h1V7h1V6h2V3H5ZM7 4v3H5v1H4v1h8V8h-1V7H9V4Z',
+  avoid: 'M1 3h2v1h1v1h1v1h1v1h1v2H6v1H5v1H4v1H3v1H1v-2h1v-1h1V9h1V7H3V6H2V5H1ZM8 3h2v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1H8v-2h1v-1h1V9h1V7h-1V6H9V5H8Z'
+}
+function icon(name) {
+  return '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+paths[name]+'"/></svg>'
+}
+let game = Scoundrel.start()
+let roomsAvoided = 0
+let muted = false
+let audio
+function sound(notes) {
+  if (muted || !window.AudioContext) return
+  audio ??= new AudioContext()
+  notes.forEach((freq, i) => {
+    const osc = audio.createOscillator()
+    const gain = audio.createGain()
+    const time = audio.currentTime + i * .085
+    osc.type = 'square'
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(.035, time)
+    gain.gain.exponentialRampToValueAtTime(.001, time + .13)
+    osc.connect(gain).connect(audio.destination)
+    osc.start(time)
+    osc.stop(time + .14)
+  })
+}
+
+function modal(title, message, choices) {
+  $('heading').textContent = title
+  $('message').innerHTML = message
+  $('options').replaceChildren()
+  for (const [label, action] of choices) {
+    const button = document.createElement('button')
+    button.textContent = label
+    button.disabled = action === false
+    button.onclick = () => {
+      dialog.close()
+      if (action) action()
+    }
+    $('options').append(button)
+  }
+  dialog.showModal()
+}
+dialog.oncancel = event => {
+  if (game.score !== null) event.preventDefault()
+}
+
+function reset() {
+  effects.clear()
+  game = Scoundrel.start()
+  roomsAvoided = 0
+  $('room').replaceChildren()
+  sound([330, 494, 660])
+  render()
+}
+function preview(card) {
+  if (card.type === 'potion') return game.drank ? 'Potion already used. Discard for 0 HP.' :
+    'Restore '+Math.min(20 - game.health, card.value)+' HP'
+  if (card.type === 'weapon') return (game.weapon ? 'Replace '+game.weapon.name+' with ' : 'Equip ')+card.name
+  const armed = Scoundrel.canStrike(game, card)
+  return 'Bare hands: '+card.value+' damage'+(armed ? '  /  Weapon: '+Scoundrel.damage(game,card,true)+' damage' :
+    game.weapon ? '  /  Too strong for this weapon' : '')
+}
+
+function showResult(resume) {
+  const won = game.health > 0
+  sound(won ? [392,494,587,784] : [220,165,110,55])
+  const actions = [['Play again', reset]]
+  if (resume) actions.push(['Back to game', resume])
+  modal(won ? 'Dungeon cleared!' : 'You have fallen',
+    'Room '+game.turn+' / '+Scoundrel.rooms+'<br>Final score: '+game.score, actions)
+}
+
+function play(card, armed) {
+  const hp = game.health
+  const keyboard = document.activeElement.matches(':focus-visible')
+  const node = $('card'+card.art)
+  const spent = game.drank
+  Scoundrel.take(game, card, armed)
+  effects.resolve(node, card.type, game.health - hp, armed, spent)
+  render()
+  if (game.score !== null) return showResult()
+  if (game.health < hp) sound([164,82])
+  else if (card.type === 'potion') sound([523,659,784])
+  else sound([330,440])
+  if (keyboard) $('room').querySelector('.card').focus()
+}
+
+function choose(card) {
+  if (card.type !== 'monster') return play(card)
+  const armed = Scoundrel.canStrike(game, card)
+  const choices = []
+  if (game.weapon) choices.push(armed ?
+    ['Use weapon  /  '+Scoundrel.damage(game,card,true)+' damage', () => play(card, true)] :
+    ['Weapon limit: '+game.slain.at(-1).value, false])
+  choices.push(['Bare hands  /  '+card.value+' damage', () => play(card)], ['Cancel'])
+  modal(card.name, '<img src="'+cardImage(card)+'" alt="">Strength '+card.value+'  /  '+game.health+' HP left', choices)
+}
+
+function cardImage(card) {
+  const number = String(card.art).padStart(2, '0')
+  const name = card.name.toLowerCase().replaceAll("'", '').replaceAll(' ', '-')
+  return `art/${card.type}s/${number}-${name}.png`
+}
+
+function addCard(card, slot) {
+  const button = document.createElement('button')
+  button.className = 'card '+card.type
+  button.id = 'card'+card.art
+  button.style.gridColumn = slot
+  button.style.setProperty('--drift-delay', -1.35 * slot + 's')
+  button.style.setProperty('--drift-time', 5.4 + (card.art % 5) * .3 + 's')
+  const maxValue = card.type === 'monster' ? 14 : 10
+  button.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
+  button.onpointermove = effects.tilt
+  button.innerHTML = '<span class="surface"><span class="drift"><span class="face"></span><span class="value">'+card.value+
+    '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"><img src="'+cardImage(card)+'" alt=""></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
+    '</span><span class="kind">'+card.type+'</span></span></span>'
+  button.onmouseenter = button.onfocus = () => $('hint').textContent = preview(card)
+  button.onmouseleave = button.onblur = () => $('hint').textContent = ''
+  button.onclick = () => choose(card)
+  $('room').append(button)
+  effects.deal(button,slot-1,game.avoided)
+  return button
+}
+
+function render() {
+  const g = game
+  const won = g.score !== null && g.health > 0
+  effects.enterRoom(g.turn, roomsAvoided, won)
+  $('hp').textContent = Math.max(0,g.health)
+  $('life').style.width = Math.max(0,g.health)*5+'%'
+  $('turn').textContent = g.turn
+  const cleared = won ? Scoundrel.rooms : g.turn - 1
+  $('track').setAttribute('aria-valuenow', cleared)
+  $('track').innerHTML = Array.from({length:Scoundrel.rooms}, (_, i) =>
+    '<i class="'+(i < cleared ? 'done' : i === cleared ? 'current' : '')+'"></i>').join('')
+  $('deck').textContent = g.deck.length
+  $('draw').classList.toggle('empty', !g.deck.length)
+  $('discard').textContent = g.discard.length
+  $('waste').classList.toggle('empty', !g.discard.length)
+  $('hint').textContent = ''
+  const target = g.turn === Scoundrel.rooms ? 2 : 3
+  const left = target - g.taken
+  $('choice').innerHTML = '<i class="done"></i>'.repeat(g.taken)+'<i></i>'.repeat(left)+
+    '<span>Choose '+left+(left === 1 ? ' card' : ' cards')+'</span>'
+  $('avoid').disabled = !Scoundrel.canAvoid(g)
+  $('avoid').title = g.taken ? 'Already exploring this room' : g.avoided ? 'Cannot avoid two rooms in a row' :
+    g.room.length < 4 ? 'Final room' : 'Move these cards to the bottom of the dungeon'
+  $('weapon').textContent = g.weapon?.name ?? 'Bare hands'
+  $('slot').innerHTML = g.weapon ? '<img src="'+cardImage(g.weapon)+'" alt=""><span>'+g.weapon.value+'</span>' : icon('weapon')
+  $('kills').innerHTML = g.slain.length ? g.slain.map(c => '<span title="'+c.name+'">'+c.value+'</span>').join(' / ')+
+    '<br><b>Limit: '+g.slain.at(-1).value+' or less</b>' : (g.weapon ? 'Any strength' : 'None yet')
+  for (const node of [...$('room').children]) {
+    if (!g.room.some(c => node.id === 'card'+c.art)) node.remove()
+  }
+  g.room.forEach((card,i) => {
+    const slot = i + (g.turn === Scoundrel.rooms ? 2 : 1)
+    const button = $('card'+card.art) || addCard(card, slot)
+    if (!g.taken) effects.move(button,slot)
+    button.setAttribute('aria-label',card.name+', '+card.type+' '+card.value+'. '+preview(card))
+  })
+  $('status').textContent = 'Room '+g.turn+'. '+Math.max(0,g.health)+' health. Choose '+left+'.'
+}
+let roomZoom = 121
+let roomOffset = 3
+function adjustRoom(step, shift = 0) {
+  roomZoom = Math.max(100, roomZoom + step)
+  const limit = (roomZoom - 100) / 2
+  roomOffset = Math.max(-limit, Math.min(limit, roomOffset + shift))
+  // Anchor the zoom so the background covers the screen even during travel.
+  const origin = limit ? 50 - 50 * roomOffset / limit : 50
+  document.documentElement.style.setProperty('--room-zoom', roomZoom / 100)
+  document.documentElement.style.setProperty('--room-origin', origin + '%')
+  $('zoom').value = roomZoom + '%'
+  $('room-offset').value = (roomOffset > 0 ? '+' : '') + roomOffset + '%'
+  $('zoom-out').disabled = roomZoom === 100
+  $('room-up').disabled = roomOffset === -limit
+  $('room-down').disabled = roomOffset === limit
+}
+$('zoom-out').onclick = () => adjustRoom(-1)
+$('zoom-in').onclick = () => adjustRoom(1)
+$('room-up').onclick = () => adjustRoom(0,-.5)
+$('room-down').onclick = () => adjustRoom(0,.5)
+adjustRoom(0)
+$('next-room').onclick = effects.previewNext
+$('win').onclick = () => {
+  const run = game
+  game = {...run, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
+    discard:[...run.discard, ...run.deck, ...run.room], score:run.health}
+  render()
+  showResult(() => {
+    game = run
+    render()
+  })
+}
+$('developer').ontoggle = () => {
+  if (!$('developer').open) effects.enterRoom(game.turn, roomsAvoided)
+}
+$('avoid').innerHTML = icon('avoid')+' Avoid room'
+$('avoid').onclick = () => {
+  effects.avoid()
+  Scoundrel.avoid(game)
+  roomsAvoided++
+  $('room').replaceChildren()
+  sound([494,330])
+  render()
+  if (document.activeElement === document.body) $('room').querySelector('.card').focus()
+}
+for (const key of ['sound','help','restart']) $(key).innerHTML = icon(key)
+$('sound').onclick = () => {
+  muted = !muted
+  $('sound').innerHTML = icon(muted ? 'mute' : 'sound')
+  $('sound').title = muted ? 'Enable sound' : 'Mute sound'
+  $('sound').setAttribute('aria-label',$('sound').title)
+  sound([660])
+}
+$('restart').onclick = () => modal('Restart game?', 'Your current run will be lost.', [['Keep playing'],['Restart',reset]])
+$('help').onclick = () => modal('How to play',
+  `<div class="rules">
+    <p><b>Explore.</b> Choose three of the four cards in any order. The fourth stays for the next room. Clear the last two cards to escape.</p>
+    <p><b>Avoid.</b> Before choosing, you may send all four cards to the bottom of the deck. You cannot avoid twice in a row.</p>
+    <p><b>Monsters.</b> Lose their strength in HP, or use a weapon to reduce damage by its power, down to zero.</p>
+    <p><b>Weapons.</b> Picking one up replaces your weapon and clears its kills. Each kill limits the next target to that strength or lower. Bare hands leave this limit unchanged.</p>
+    <p><b>Potions.</b> Only the first per room heals, up to 20 HP. Extra potions are discarded.</p>
+    <p><b>Score.</b> Keep your remaining HP. Finish at 20 with a potion to add its value. On death, subtract all remaining monsters from your final HP.</p>
+    <a href="Scoundrel.pdf" target="_blank" rel="noopener">Original rules by Zach Gage and Kurt Bieg</a>
+  </div>`, [['Back to game']])
+render()

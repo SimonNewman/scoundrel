@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="56" viewBox="0 0 80 56">
+  <g id="ripple" fill="none" stroke="#fff">
+    <path stroke-width="2" d="M0 28Q20 0 40 14T80 0"/>
+    <path d="M0 34Q20 6 40 20T80 6M0 38Q20 10 40 24T80 10"/>
+    <path fill="#fff" opacity=".35" stroke="none" d="M0 28Q20 0 40 14T80 0Q60 38 40 18T0 28"/>
+    <circle cx="22" cy="4" r="3"/>
+    <circle cx="30" cy="6" r="1"/>
+  </g>
+  <use href="#ripple" y="28"/>
+  <use href="#ripple" y="-28"/>
+</svg>

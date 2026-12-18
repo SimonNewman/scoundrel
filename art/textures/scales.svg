@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+  <g id="scale">
+    <path fill="#fff" opacity=".28" d="M0 0 24 20 24 10 12 4Z"/>
+    <path stroke="#fff" stroke-width="2" fill="none" d="M0 0 6 10 24 20 42 10 48 0"/>
+    <path stroke="#fff" opacity=".65" fill="none" d="M6 0 10 7 24 14 38 7 42 0"/>
+    <path fill="#fff" d="M24 4 27 8 24 11 21 8Z"/>
+  </g>
+  <use href="#scale" x="-24" y="20"/>
+  <use href="#scale" x="24" y="20"/>
+</svg>

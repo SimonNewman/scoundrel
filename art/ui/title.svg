@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -3 104 19" shape-rendering="crispEdges">
+<defs>
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff7bf"/><stop offset=".17" stop-color="#fff7bf"/>
+    <stop offset=".17" stop-color="#ffe67d"/><stop offset=".49" stop-color="#ffd75b"/>
+    <stop offset=".49" stop-color="#ffb637"/><stop offset=".8" stop-color="#ff9224"/>
+    <stop offset=".8" stop-color="#ffbf3e"/>
+  </linearGradient>
+  <path id="word" fill-rule="evenodd" d="
+    M1 0h7v3H6V2H3v3h4v1h1v5H7v1H0V9h2v1h3V7H1V6H0V1h1Z
+    M11 1h6v3h-2V3h-3v6h3V8h2v3h-6v-1h-1V2h1Z
+    M20 1h6v1h1v8h-1v1h-6v-1h-1V2h1ZM22 3v6h2V3Z
+    M29 1h3v8h2V1h3v9h-1v1h-6v-1h-1Z
+    M39 1h3v2h1v2h1V1h3v10h-3V9h-1V7h-1v4h-3Z
+    M49 1h6v1h1v1h1v6h-1v1h-1v1h-6ZM52 3v6h1V8h1V4h-1V3Z
+    M59 1h7v1h1v4h-1v1h-1v1h1v1h1v2h-3V9h-1V8h-1v3h-3ZM62 3v2h2V3Z
+    M69 1h7v2h-4v2h3v2h-3v2h4v2h-7Z
+    M78 0h4v1h-1v9h3V8h2v4h-8Z"/>
+  <path id="wing" d="M-8 5h6v1h-1v1h-3V6h-2ZM-5 8h3v1h-2V8Z"/>
+</defs>
+<g transform="translate(-3)">
+<use href="#word" stroke="#10091b" stroke-width="3.5" transform="translate(0 1)"/>
+<use href="#word" stroke="#602138" stroke-width="1.3" fill="#8e3421" transform="translate(0 1.5)"/>
+<use href="#word" fill="#b85219" transform="translate(0 .9)"/>
+<use href="#word" fill="url(#gold)"/>
+<g fill="url(#gold)" stroke="#180d20" stroke-width=".45" paint-order="stroke">
+<use href="#wing" x="0"/><use href="#wing" transform="translate(86) scale(-1 1)"/>
+</g></g>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node --test game.test.js",
+    "test:e2e": "node browser.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.54.2"
+  }
+}

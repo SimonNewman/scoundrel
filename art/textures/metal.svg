@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="64" viewBox="0 0 48 64">
+  <g id="blade">
+    <path fill="#fff" opacity=".44" d="M0 2 24 22V32L0 12Z"/>
+    <path fill="#fff" opacity=".2" d="M0 12 24 32 0 26Z"/>
+    <path stroke="#fff" fill="none" stroke-width="2" d="M0 2 24 22 48 2M24 22V32"/>
+    <path stroke="#fff" fill="none" d="M0 7 24 27 48 7M0 12 24 32 48 12M0 17 14 29M48 17 34 29"/>
+  </g>
+  <use href="#blade" transform="translate(48 32) scale(-1 1)"/>
+</svg>
