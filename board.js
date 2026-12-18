@@ -2,7 +2,9 @@ const $ = id => document.getElementById(id)
 const dialog = document.querySelector('dialog')
 const paths = {
   sound: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 5h1v1h1v4h-1v1h-1V9h1V7h-1ZM13 2h1v1h1v2h1v6h-1v2h-1v1h-1v-2h1V4h-1Z',
-  mute: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
+  soundOff: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
+  music: 'M5 1h9v11h-1v1h-1v1H9v-1H8v-3h1V9h3V5H7v8H6v1H5v1H2v-1H1v-3h1v-1h3Z',
+  musicOff: 'M5 2h4v3H7v8H6v1H2v-1H1v-3h1V9h3ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
   help: 'M1 2h5v1h1v1h2V3h1V2h5v1h1v11h-6v1H6v-1H0V3h1ZM2 4v8h4v1h1V6H6V5H5V4ZM14 4h-3v1h-1v1H9v7h1v-1h4Z',
   restart: 'M1 2h2v2h1V3h2V2h6v1h2v2h1v6h-1v2h-2v1H6v-1H4v-2h2v1h5v-1h1v-1h1V6h-1V5h-1V4H7v1H5v1h2v2H1Z',
   monster: 'M4 1h8v1h2v2h1v7h-2v1h-1v3h-2v-2H9v2H7v-2H6v2H4v-3H3v-1H1V4h1V2h2ZM3 6v3h4V7H5V6ZM13 6h-2v1H9v2h4ZM7 10v2h2v-2Z',
@@ -15,7 +17,14 @@ function icon(name) {
 }
 let game = Scoundrel.start()
 let roomsAvoided = 0
-let muted = false
+let saved = {}
+// Storage throws when the browser blocks it. Play on with the defaults.
+try { saved = JSON.parse(localStorage.getItem('scoundrel')) ?? {} } catch {}
+function saveSettings() {
+  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, developer:$('developer').open}
+  try { localStorage.setItem('scoundrel', JSON.stringify(settings)) } catch {}
+}
+let muted = saved.muted ?? false
 let audio
 function sound(notes) {
   if (muted || !window.AudioContext) return
@@ -33,6 +42,22 @@ function sound(notes) {
     osc.stop(time + .14)
   })
 }
+
+const music = new Audio()
+music.volume = .3
+music.muted = saved.musicMuted ?? false
+let victory
+function playMusic() {
+  const tracks = victory ? ['439_Goodhaven'] : ['435_The_Undercroft', '499_Ravaged_Lands', '521_The_Last_Watcher']
+  music.src = 'music/'+tracks[Math.floor(Math.random() * tracks.length)]+'.mp3'
+  resumeMusic()
+}
+function resumeMusic() {
+  // Browsers reject playback until the player first interacts with the page.
+  music.play().catch(() => {})
+}
+music.onended = playMusic
+document.addEventListener('click', resumeMusic, {once:true})
 
 function modal(title, message, choices) {
   $('heading').textContent = title
@@ -137,6 +162,10 @@ function render() {
   const g = game
   const won = g.score !== null && g.health > 0
   effects.enterRoom(g.turn, roomsAvoided, won)
+  if (won !== victory) {
+    victory = won
+    playMusic()
+  }
   $('hp').textContent = Math.max(0,g.health)
   $('life').style.width = Math.max(0,g.health)*5+'%'
   $('turn').textContent = g.turn
@@ -171,8 +200,9 @@ function render() {
   })
   $('status').textContent = 'Room '+g.turn+'. '+Math.max(0,g.health)+' health. Choose '+left+'.'
 }
-let roomZoom = 121
-let roomOffset = 3
+let roomZoom = saved.roomZoom ?? 121
+let roomOffset = saved.roomOffset ?? 3
+$('developer').open = saved.developer ?? true
 function adjustRoom(step, shift = 0) {
   roomZoom = Math.max(100, roomZoom + step)
   const limit = (roomZoom - 100) / 2
@@ -186,6 +216,7 @@ function adjustRoom(step, shift = 0) {
   $('zoom-out').disabled = roomZoom === 100
   $('room-up').disabled = roomOffset === -limit
   $('room-down').disabled = roomOffset === limit
+  saveSettings()
 }
 $('zoom-out').onclick = () => adjustRoom(-1)
 $('zoom-in').onclick = () => adjustRoom(1)
@@ -204,6 +235,7 @@ $('win').onclick = () => {
   })
 }
 $('developer').ontoggle = () => {
+  saveSettings()
   if (!$('developer').open) effects.enterRoom(game.turn, roomsAvoided)
 }
 $('avoid').innerHTML = icon('avoid')+' Avoid room'
@@ -216,13 +248,23 @@ $('avoid').onclick = () => {
   render()
   if (document.activeElement === document.body) $('room').querySelector('.card').focus()
 }
-for (const key of ['sound','help','restart']) $(key).innerHTML = icon(key)
+for (const key of ['help','restart']) $(key).innerHTML = icon(key)
+function showMuted(key, off, label) {
+  $(key).innerHTML = icon(off ? key+'Off' : key)
+  $(key).title = (off ? 'Enable ' : 'Mute ')+label
+  $(key).setAttribute('aria-label',$(key).title)
+  saveSettings()
+}
+showMuted('sound', muted, 'sound effects')
+showMuted('music', music.muted, 'music')
 $('sound').onclick = () => {
   muted = !muted
-  $('sound').innerHTML = icon(muted ? 'mute' : 'sound')
-  $('sound').title = muted ? 'Enable sound' : 'Mute sound'
-  $('sound').setAttribute('aria-label',$('sound').title)
+  showMuted('sound', muted, 'sound effects')
   sound([660])
+}
+$('music').onclick = () => {
+  music.muted = !music.muted
+  showMuted('music', music.muted, 'music')
 }
 $('restart').onclick = () => modal('Restart game?', 'Your current run will be lost.', [['Keep playing'],['Restart',reset]])
 $('help').onclick = () => modal('How to play',
