@@ -56,9 +56,9 @@ button:enabled:active{translate:0 2px}
 #track i{width:1.27cqw;height:.67cqw;background:#46385f;box-shadow:inset 0 .13cqw #ffffff20}
 #track .done{background:#ffb432}
 #track .current{background:#ffe497;box-shadow:0 0 .55cqw #ffb432}
-.table{position:absolute;top:14cqw;left:0;width:100%;display:grid;grid-template-columns:1fr 67cqw 1fr;align-items:center}
+.table{position:absolute;inset:14cqw 0 2.3cqw;display:grid;grid-template-columns:1fr 67cqw 1fr;align-items:start}
 .pile,.progress,#choice,#hint{text-shadow:0 2px #0b0618,0 0 3px #0b0618,0 0 7px #0b0618}
-.pile{text-align:center;color:#e0cffd;font-size:1.28cqw;filter:drop-shadow(0 .24cqw .15cqw #0b0618)}
+.pile{align-self:end;text-align:center;color:#e0cffd;font-size:1.28cqw;filter:drop-shadow(0 .24cqw .15cqw #0b0618)}
 .pile span{color:white}
 .stack{position:relative;width:9.55cqw;height:13.8cqw;margin:1.4cqw auto 1.6cqw;border-radius:.45cqw}
 .stack:not(.empty){box-shadow:0 .18cqw #11091d,0 .38cqw #735696,0 .58cqw #11091d,0 .75cqw #513676,0 .95cqw #11091d}
@@ -117,7 +117,7 @@ button:enabled:active{translate:0 2px}
 #avoid{display:flex;gap:.75cqw;align-items:center;background:linear-gradient(#67449a,#442667);padding:.82cqw 1.42cqw .95cqw;color:#fff2db;border-color:#c09aef}
 #avoid svg{color:#ffe59a;width:1.31cqw}
 #hint{position:absolute;top:43.45cqw;width:100%;text-align:center;color:#ffe9b7;font-size:1.2cqw}
-#developer{position:absolute;right:2cqw;bottom:2.3cqw;padding:.75cqw 1cqw;width:12cqw;font-size:1.12cqw;color:var(--dim)}
+#developer{position:absolute;right:2.25cqw;top:14cqw;padding:.75cqw 1cqw;width:12cqw;font-size:1.12cqw;color:var(--dim)}
 #developer button{width:100%;padding:.6cqw 0 .76cqw;margin-top:.75cqw;color:var(--gold)}
 .adjust{display:grid;grid-template-columns:2.5cqw 1fr 2.5cqw;align-items:center;text-align:center;margin-top:.75cqw;color:var(--cream)}
 #developer .adjust button{margin:0;font:700 1.5cqw/1 monospace;padding:.32cqw 0 .48cqw}
@@ -135,7 +135,8 @@ button:enabled:active{translate:0 2px}
 dialog{width:min(490px,85vw);padding:30px;text-align:center;color:var(--cream);font-size:19px}
 dialog::backdrop{background:#080319c7}
 #escape,.ambience[data-room="escape"]{--room-zoom:1}
-#scenery:has(#escape.current):after,[data-room="escape"] ~ :is(#danger,main){visibility:hidden}
+#scenery:has(#escape.current):after{background:none;z-index:0}
+[data-room="escape"] ~ :is(#danger,main){visibility:hidden}
 [data-room="escape"] ~ dialog{margin-bottom:5vh;padding:22px;border-color:var(--gold)}
 [data-room="escape"] ~ dialog::backdrop{background:transparent}
 [data-room="escape"] ~ dialog #options{flex-direction:row;justify-content:center;margin-top:14px}
@@ -165,6 +166,9 @@ h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
 @property --yaw{syntax:"<number>";inherits:true;initial-value:0}
 
 @media(prefers-reduced-motion:no-preference){
+  #scenery:has(#escape.current):after{
+    background:url(art/rooms/valley.svg) center / 100% 100% no-repeat
+  }
   .card .drift{
     animation:drift var(--drift-time) ease-in-out var(--drift-delay) infinite;
     transform:perspective(65cqw) rotateX(calc(var(--pitch)*1deg)) rotateY(calc(var(--yaw)*1deg));

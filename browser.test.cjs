@@ -121,6 +121,11 @@ async function test() {
       assert.equal(await page.locator('.card').count(),4)
       const rects = await page.locator(".card").evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))
       assert.ok(rects.every(r => r.y === rects[0].y && r.height > 1.3*r.width))
+      const [draw, discard] = await page.locator('.stack').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))
+      assert.ok(draw.right < rects[0].left && discard.left > rects.at(-1).right)
+      assert.ok(draw.top > rects[0].bottom && draw.top === discard.top)
+      const panel = await page.locator('#developer').boundingBox()
+      assert.ok(panel.y + panel.height < discard.top)
       assert.equal(await page.evaluate(()=>document.fonts.check('20px Dungeon')),true)
       assert.equal(await page.evaluate(()=>document.body.scrollHeight<=innerHeight),true)
     }
@@ -149,6 +154,8 @@ async function test() {
     assert.equal(await scene(),'escape')
     assert.equal(await page.isVisible('main'),false)
     assert.equal(await ambientCount(),0)
+    const valley = () => page.locator('#scenery').evaluate(el => getComputedStyle(el,'::after').backgroundImage)
+    assert.doesNotMatch(await valley(),/valley\.svg/)
     assert.equal(await track(),'439_Goodhaven.mp3')
     await page.evaluate(() => music.onended())
     assert.equal(await track(),'439_Goodhaven.mp3')
@@ -393,10 +400,17 @@ async function test() {
     assert.equal(await scene(),'escape')
     await page.evaluate(() => Promise.all(document.querySelector('.ambience').getAnimations().map(a=>a.finished)))
     assert.equal(await page.isVisible('.torch'),false)
+    assert.match(await valley(),/valley\.svg/)
+    await page.evaluate(() => {
+      const overlay = new Image()
+      overlay.src = 'art/rooms/valley.svg'
+      return overlay.decode()
+    })
     await page.screenshot({path:join(tmpdir(),'scoundrel-escape.png')})
     assert.match(await page.textContent('#message'), /Final score: 30/)
     assert.equal(await page.locator('#track .done').count(),15)
     await page.getByRole('button',{name:'Play again'}).click()
+    assert.doesNotMatch(await valley(),/valley\.svg/)
     assert.equal(await scene(),'dungeon')
     assert.equal(await page.isVisible('main'),true)
     const plays = selector => page.evaluate(selector => {
