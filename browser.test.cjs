@@ -97,7 +97,18 @@ async function test() {
     const scene = () => page.getAttribute('#scenery .current','id')
     const travelCount = () => page.locator('#scenery').evaluate(el=>el.getAnimations({subtree:true}).length)
     const ambientCount = () => page.locator('.ambience').evaluate(el=>el.getAnimations({subtree:true}).length)
+    const heartCount = () => page.locator('#health svg').evaluate(el => el.getAnimations().length)
     assert.equal(await ambientCount(),0)
+    assert.equal(await heartCount(),0)
+    const setHealth = health => page.evaluate(health => {
+      game.health = health
+      render()
+      return Number(getComputedStyle(document.getElementById('danger')).opacity)
+    },health)
+    assert.equal(await setHealth(8),0)
+    assert.ok(await setHealth(7) > .1)
+    assert.ok(await setHealth(1) > .9)
+    assert.equal(await setHealth(20),0)
     assert.equal(await scene(),'dungeon')
     for (const width of [1280,1920]) {
       await page.setViewportSize({width,height:width*9/16})
@@ -123,8 +134,10 @@ async function test() {
     await page.click('#music')
     assert.deepEqual(await mutes(),[false,false])
     await page.waitForFunction(() => !music.paused && music.currentTime > 0)
+    await setHealth(1)
     const beforeWin = await page.evaluate(()=>JSON.stringify(game))
     await page.click('#win')
+    assert.equal(await page.isVisible('#danger'),false)
     assert.equal(await page.textContent('#heading'),'Dungeon cleared!')
     assert.equal(await scene(),'escape')
     assert.equal(await page.isVisible('main'),false)
@@ -138,6 +151,7 @@ async function test() {
     assert.equal(await page.isVisible('main'),true)
     assert.match(await track(),dungeonTrack)
     assert.equal(await page.evaluate(()=>JSON.stringify(game)),beforeWin)
+    await setHealth(20)
     assert.equal(await scene(),'dungeon')
     const driftingCards = () => page.locator('.card .drift').evaluateAll(nodes =>
       nodes.filter(node => node.getAnimations().some(a => a.animationName === 'drift')).length)
@@ -186,6 +200,15 @@ async function test() {
     assert.equal(await page.textContent('#turn'),'1')
     assert.equal(await scene(),'dungeon')
     await page.emulateMedia({reducedMotion:'no-preference'})
+    assert.equal(await heartCount(),2)
+    const pace = name => page.evaluate(name =>
+      document.getAnimations().find(a => a.animationName === name).effect.getTiming().duration,name)
+    const calm = await pace('heartbeat')
+    const glow = await pace('throb')
+    await setHealth(1)
+    assert.ok(await pace('heartbeat') < calm/2)
+    assert.equal(await pace('throb'),glow)
+    await setHealth(20)
     for (const [turn, motion] of [[1,'wisp'],[2,'firefly'],[3,'snow'],[4,'ember'],[5,'treasure']]) {
       await page.evaluate(turn => effects.enterRoom(turn),turn)
       assert.equal(await page.getAttribute('.ambience','data-room'),await scene())

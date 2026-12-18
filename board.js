@@ -189,6 +189,7 @@ function render() {
     playMusic()
   }
   $('hp').textContent = Math.max(0,g.health)
+  document.documentElement.style.setProperty('--health', Math.max(0,g.health)/20)
   $('life').style.width = Math.max(0,g.health)*5+'%'
   $('turn').textContent = g.turn
   const cleared = won ? Scoundrel.rooms : g.turn - 1

@@ -19,6 +19,10 @@ h1{position:absolute;width:35cqw;left:50%;translate:-50%;margin:0;filter:drop-sh
 .intro{--room-zoom:1}
 #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#07021033 15%,#070210f2 90%);opacity:0;transition:opacity .8s ease-in-out}
 .intro #vignette{opacity:1}
+/* --health runs from 1 to 0. The red edges start at 7 HP. */
+:root{--health:1;--beat:calc(.45s + var(--health)*.95s)}
+#danger{position:fixed;inset:0;pointer-events:none;opacity:calc((.4 - var(--health))*2.6);transition:opacity .4s}
+#danger:before{content:"";position:absolute;inset:0;background:radial-gradient(transparent 50%,#93051fb8)}
 .intro h1{translate:-50% 23.4cqw;scale:1.8}
 main>:not(header),header>:not(h1){transition:opacity .3s}
 :is(.intro,.entering) :is(main>:not(header,#start),header>:not(h1)){visibility:hidden;opacity:0}
@@ -26,7 +30,10 @@ main>:not(header),header>:not(h1){transition:opacity .3s}
 body:not(.intro) #start{display:none}
 h1 img{width:100%}
 #health{gap:.8cqw;filter:drop-shadow(0 .15cqw .12cqw #0d071b)}
-#health svg{width:4.1cqw}
+#health svg{
+  width:4.1cqw;transition:filter .4s;
+  filter:saturate(calc(.55 + var(--health)*.45)) hue-rotate(calc((var(--health) - 1)*60deg)) brightness(calc(.75 + var(--health)*.25))
+}
 .hp{font-size:1.65cqw;gap:.55cqw;color:#fff1dc;white-space:pre;justify-content:flex-start}
 .hp strong{font-size:2.05cqw;font-weight:normal}
 .hp span{margin-left:auto;color:#ff7387;font-size:1.3cqw}
@@ -129,7 +136,7 @@ button:enabled:active{translate:0 2px}
 dialog{width:min(490px,85vw);padding:30px;text-align:center;color:var(--cream);font-size:19px}
 dialog::backdrop{background:#080319c7}
 #escape,.ambience[data-room="escape"]{--room-zoom:1}
-#scenery:has(#escape.current):after,[data-room="escape"] ~ main{visibility:hidden}
+#scenery:has(#escape.current):after,[data-room="escape"] ~ :is(#danger,main){visibility:hidden}
 [data-room="escape"] ~ dialog{margin-bottom:5vh;padding:22px;border-color:var(--gold)}
 [data-room="escape"] ~ dialog::backdrop{background:transparent}
 [data-room="escape"] ~ dialog #options{flex-direction:row;justify-content:center;margin-top:14px}
@@ -215,6 +222,11 @@ h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
   .card:hover .foil{opacity:var(--shine);transition:opacity .24s,background-position .12s ease-out}
   .card:hover .drift:after{opacity:calc(.26 + var(--shine)*.74)}
   .card:active .surface{scale:.97;translate:0 -.35cqw;transition-duration:.06s}
+  #health svg{
+    animation:heartbeat var(--beat) ease-in-out infinite,drift 5.4s ease-in-out infinite;
+    transform:perspective(65cqw) rotateX(calc(var(--pitch)*1deg)) rotateY(calc(var(--yaw)*1deg))
+  }
+  #danger:before{animation:throb 2.5s ease-in-out infinite alternate}
   .hurt{animation:hurt .26s steps(3)}
   .healed{animation:heal .45s}
   #track .current{animation:pulse 1.4s ease-in-out infinite alternate}
@@ -334,6 +346,8 @@ h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
   @keyframes ember{0%{opacity:0}25%{opacity:1;translate:-.35vw -2vh}70%{translate:.32vw -6vh}100%{opacity:0;translate:-.23vw -10vh}}
   @keyframes pulse{to{opacity:.55}}
   @keyframes pop{from{opacity:0;scale:.95}}
+  @keyframes heartbeat{0%,36%,100%{scale:1}10%{scale:1.13}19%{scale:1.01}27%{scale:1.08}}
+  @keyframes throb{from{opacity:.6}}
   @keyframes hurt{25%,75%{translate:-.45cqw;filter:brightness(1.7)}50%{translate:.45cqw}}
   @keyframes heal{50%{filter:drop-shadow(0 0 .9cqw #70ff87) brightness(1.4)}}
 }
