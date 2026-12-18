@@ -10,6 +10,8 @@ $('rotate').oncancel = event => event.preventDefault()
 portrait.onchange = updateOrientation
 updateOrientation()
 const paths = {
+  expand: 'M1 1h6v2H3v4H1ZM9 1h6v6h-2V3H9ZM1 9h2v4h4v2H1ZM13 9h2v6H9v-2h4Z',
+  shrink: 'M5 1h2v6H1V5h4ZM9 1h2v4h4v2H9ZM1 9h6v6H5v-4H1ZM9 9h6v2h-4v4H9Z',
   sound: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 5h1v1h1v4h-1v1h-1V9h1V7h-1ZM13 2h1v1h1v2h1v6h-1v2h-1v1h-1v-2h1V4h-1Z',
   soundOff: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
   music: 'M5 1h9v11h-1v1h-1v1H9v-1H8v-3h1V9h3V5H7v8H6v1H5v1H2v-1H1v-3h1v-1h3Z',
@@ -293,6 +295,30 @@ $('avoid').onclick = () => {
   if (document.activeElement === document.body) $('room').querySelector('.card').focus()
 }
 for (const key of ['help','restart']) $(key).innerHTML = icon(key)
+const fullscreen = $('fullscreen')
+function updateFullscreen() {
+  const active = document.fullscreenElement
+  fullscreen.innerHTML = icon(active ? 'shrink' : 'expand')
+  fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen'
+  fullscreen.setAttribute('aria-label',fullscreen.title)
+}
+document.addEventListener('fullscreenchange',updateFullscreen)
+updateFullscreen()
+fullscreen.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen({navigationUI:'hide'})
+    else showFullscreenHelp()
+  } catch {
+    showFullscreenHelp()
+  }
+}
+function showFullscreenHelp() {
+  const message = matchMedia('(pointer:coarse)').matches
+    ? 'Choose <b>Add to Home Screen</b> in your browser menu, then launch the game from its icon.<br><br>On iPhone, use <b>Share</b> in Safari and turn on <b>Open as Web App</b> when adding it.'
+    : 'This page cannot switch to fullscreen. Try the fullscreen option in your browser menu.'
+  modal('Fullscreen',message,[['Got it']])
+}
 function showMuted(key, off, label) {
   $(key).innerHTML = icon(off ? key+'Off' : key)
   $(key).title = (off ? 'Enable ' : 'Mute ')+label

@@ -4,6 +4,16 @@ const assert = require('node:assert/strict')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 
+async function checkFullscreen(page) {
+  const toggle = page.locator('#fullscreen')
+  await toggle.click()
+  await page.getByRole('button',{name:'Exit fullscreen'}).waitFor()
+  assert.equal(await page.evaluate(()=>document.fullscreenElement===document.documentElement),true)
+  await toggle.click()
+  await page.getByRole('button',{name:'Enter fullscreen'}).waitFor()
+  assert.equal(await page.evaluate(()=>!!document.fullscreenElement),false)
+}
+
 async function mobile(browser) {
   const page = await browser.newPage({isMobile:true,hasTouch:true,reducedMotion:'reduce',viewport:{width:390,height:844}})
   const snap = name => page.screenshot({path:join(tmpdir(),'scoundrel-mobile-'+name+'.png')})
@@ -13,6 +23,7 @@ async function mobile(browser) {
   await page.setViewportSize({width:844,height:390})
   await page.waitForSelector('#rotate',{state:'hidden'})
   await snap('intro')
+  await checkFullscreen(page)
   await page.tap('#start')
   await page.evaluate(async () => {
     const hand = [8,29,38,0].map(i=>Scoundrel.cards[i])
@@ -30,7 +41,10 @@ async function mobile(browser) {
     assert.ok(cards.every(r=>r.top===cards[0].top && r.bottom < avoid.y))
     assert.ok(avoid.height>=44 && avoid.y+avoid.height<=height)
     const title = await page.locator('h1').boundingBox()
-    assert.ok(title.x+title.width < (await page.locator('nav').boundingBox()).x)
+    const nav = await page.locator('nav').boundingBox()
+    const progress = await page.locator('#track').boundingBox()
+    assert.ok(title.x+title.width < nav.x)
+    assert.ok(progress.x+progress.width < nav.x || progress.y > nav.y+nav.height)
   }
   const clipped = await page.evaluate(() => {
     const label = document.querySelector('.name')
@@ -65,6 +79,10 @@ async function mobile(browser) {
   assert.equal(await page.isDisabled('#avoid'),true)
   await page.waitForFunction(()=>[...document.querySelectorAll('.card')].every(c=>!c.style.pointerEvents))
   await snap('next')
+  await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}))
+  await page.tap('#fullscreen')
+  assert.match(await page.textContent('#message'),/Add to Home Screen/)
+  await page.tap('#options button')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.evaluate(() => {
     game = Scoundrel.start(Scoundrel.cards)
@@ -109,6 +127,7 @@ async function test() {
     assert.equal(await page.locator('.card').count(),0)
     await page.screenshot({path:join(tmpdir(),'scoundrel-intro.png')})
     await page.click('#start')
+    await checkFullscreen(page)
     assert.equal(await page.isVisible('#start'),false)
     assert.equal(await page.isVisible('#health'),true)
     assert.equal(await page.isVisible('#developer'),false)

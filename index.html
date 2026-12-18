@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10091e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Scoundrel • Pixel Dungeon</title>
   <link rel="icon" type="image/svg+xml" href="art/ui/skull.svg">
+  <link rel="apple-touch-icon" href="art/ui/app-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="mobile.css" media="(pointer:coarse), (max-width:960px)">
   <script defer src="game.js"></script>
@@ -49,6 +54,7 @@
         <button id="music" aria-label="Mute music" title="Mute music"></button>
         <button id="help" aria-label="How to play" title="How to play"></button>
         <button id="restart" aria-label="Restart game" title="Restart game"></button>
+        <button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen"></button>
       </nav>
     </header>
     <button id="start">New game</button>

@@ -25,7 +25,14 @@ h1{position:absolute;width:35cqw;left:50%;translate:-50%;margin:0;filter:drop-sh
 #danger:before{content:"";position:absolute;inset:0;background:radial-gradient(transparent 50%,#93051fb8)}
 .intro h1{translate:-50% 23.4cqw;scale:1.8}
 main>:not(header),header>:not(h1){transition:opacity .3s}
-:is(.intro,.entering) :is(main>:not(header,#start),header>:not(h1)){visibility:hidden;opacity:0}
+:is(.intro,.entering) main>:not(header,#start),.intro header>:not(h1,nav),.entering header>:not(h1){visibility:hidden;opacity:0}
+.intro nav button:not(#fullscreen){display:none}
+@media (display-mode:standalone){
+  #fullscreen{display:none}
+}
+@media (display-mode:fullscreen){
+  :root:not(:fullscreen) #fullscreen{display:none}
+}
 #start{position:absolute;top:37cqw;left:50%;translate:-50%;padding:1.2cqw 3cqw 1.4cqw;font-size:2cqw;color:#ffdb8b}
 body:not(.intro) #start{display:none}
 h1 img{width:100%}

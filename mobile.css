@@ -27,6 +27,11 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .meter{width:16cqw;height:1.5cqw}
   nav button{width:max(44px,4.4cqw);height:max(44px,4.4cqw);border-radius:5px}
   nav svg{width:max(21px,2.4cqw)}
+  @container (width < 790px){
+    nav{gap:5px}
+    body:not(.intro) h1{left:44%;width:26cqw}
+    .progress{width:88%}
+  }
   .progress{top:calc(var(--top) * .68);font-size:clamp(11px,1.6cqw,19px)}
   #track i{height:1cqw}
 
@@ -53,9 +58,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .slain{padding-left:1cqw}
   #weapon,#kills{font-size:clamp(11px,1.55cqw,19px)}
   #kills{max-height:2.4em}
-  @container (width < 630px){
-    body:not(.intro) h1{left:45%;width:26cqw}
-    .progress{width:90%}
+  @container (width < 660px){
+    body:not(.intro) h1{left:40%;width:23cqw}
+    .progress{width:80%}
+    #track{width:15cqw}
     #choice{font-size:11px;white-space:nowrap}
     .name.long{font-size:10px}
   }
