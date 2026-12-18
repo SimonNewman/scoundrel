@@ -99,21 +99,38 @@ async function test() {
     const driftingCards = () => page.locator('.card .drift').evaluateAll(nodes =>
       nodes.filter(node => node.getAnimations().some(a => a.animationName === 'drift')).length)
     assert.equal(await driftingCards(),0)
+    const heard = () => page.evaluate(() => Object.keys(clips).flatMap(type =>
+      clips[type].filter(clip => !clip.paused).map(() => type)))
+    const silence = () => page.waitForFunction(() => Object.values(clips).flat().every(clip => clip.paused))
+    assert.deepEqual(await page.evaluate(() => Promise.all(Object.values(clips).flat().map(clip =>
+      clip.readyState || new Promise(done => {
+        clip.onloadedmetadata = () => done(1)
+        clip.onerror = () => done(clip.src)
+      })))).then(states => states.filter(state => typeof state === 'string')),[])
+    await silence()
     await page.focus('#card29')
     await page.keyboard.press('Enter')
+    assert.deepEqual(await heard(),['weapon'])
     assert.equal(await page.isDisabled('#avoid'),true)
     assert.equal(await page.locator('#effects > *').count(),0)
     await page.hover('#card8')
     assert.match(await page.textContent('#hint'),/Weapon: 1 damage/)
+    await silence()
     await page.click('#card8')
+    await silence()
     await page.click('#options button:first-child')
+    assert.deepEqual(await heard(),['attack'])
     assert.equal(await page.textContent('#hp'),'19')
+    await silence()
     await page.click('#card38')
+    assert.deepEqual(await heard(),['potion','deal'])
     assert.equal(await page.textContent('#hp'),'20')
     assert.equal(await page.textContent('#turn'),'2')
     assert.equal(await scene(),'grove')
     assert.equal(await travelCount(),0)
+    await silence()
     await page.click('#avoid')
+    assert.deepEqual(await heard(),['avoid','deal'])
     assert.equal(await scene(),'ice')
     assert.equal(await travelCount(),0)
     assert.equal(await page.getAttribute('#track','aria-valuenow'),'1')
@@ -265,12 +282,29 @@ async function test() {
       render()
     })
     for (const id of [25,24]) {
+      await silence()
       await page.click('#card'+id)
+      await silence()
       await page.click('#options button:first-child')
+      assert.deepEqual(await heard(),['punch'])
     }
     assert.equal(await page.textContent('#heading'),'You have fallen')
     assert.match(await track(),dungeonTrack)
     assert.equal(await scene(),'vault')
+    await page.click('#options button')
+    await page.evaluate(() => {
+      game = Scoundrel.start([Scoundrel.cards[26],Scoundrel.cards[25]])
+      game.turn = 15
+      game.health = 5
+      render()
+    })
+    await page.click('#card26')
+    await silence()
+    await page.click('#card25')
+    await silence()
+    await page.click('#options button:first-child')
+    assert.equal(await page.textContent('#heading'),'You have fallen')
+    assert.deepEqual(await heard(),['attack','punch'])
     await page.click('#options button')
     await page.evaluate(() => {
       game = Scoundrel.start([Scoundrel.cards[0],Scoundrel.cards[43]])
@@ -279,7 +313,9 @@ async function test() {
     })
     await page.click('#card0')
     await page.click('#options button:first-child')
+    await silence()
     await page.click('#card43')
+    assert.deepEqual(await heard(),['potion','win'])
     assert.equal(await page.textContent('#heading'),'Dungeon cleared!')
     assert.equal(await scene(),'escape')
     await page.evaluate(() => Promise.all(document.querySelector('.ambience').getAnimations().map(a=>a.finished)))
@@ -290,6 +326,30 @@ async function test() {
     await page.getByRole('button',{name:'Play again'}).click()
     assert.equal(await scene(),'dungeon')
     assert.equal(await page.isVisible('main'),true)
+    const plays = selector => page.evaluate(selector => {
+      const real = playClip
+      const types = []
+      playClip = type => {
+        if (!muted) types.push(type)
+        real(type)
+      }
+      document.querySelector(selector).click()
+      playClip = real
+      return types
+    },selector)
+    await page.evaluate(() => {
+      game = Scoundrel.start(Scoundrel.cards.slice())
+      render()
+    })
+    const back = '#options button:last-child'
+    for (const [selector, ...types] of [
+      ['#sound'], ['#sound','button'], ['#music','button'], ['#music','button'],
+      ['#help','button'], [back,'button'], ['#win','win'], [back,'deal'],
+      ['#developer summary','button'], ['#developer summary','button'],
+      ['#card0','card'], [back,'button'], ['#avoid','avoid','deal'],
+      ['#room .monster','card'], ['#options button:first-child','punch'],
+      ['#restart','button'], [back,'deal'], ['h1 img']
+    ]) assert.deepEqual(await plays(selector),types,selector)
     const settings = () => page.evaluate(() => [muted, music.muted, $('sound').title, $('music').title,
       $('zoom').value, $('room-offset').value, $('developer').open])
     await page.click('#music')
@@ -305,6 +365,8 @@ async function test() {
     await page.reload()
     assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',true])
     await page.click('#sound')
+    await page.evaluate(() => Object.keys(clips).forEach(playClip))
+    assert.deepEqual(await heard(),[])
     assert.equal(await page.locator('.card').count(),4)
     assert.deepEqual(errors,[])
   } finally { await browser.close() }

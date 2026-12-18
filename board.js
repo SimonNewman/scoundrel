@@ -25,23 +25,45 @@ function saveSettings() {
   try { localStorage.setItem('scoundrel', JSON.stringify(settings)) } catch {}
 }
 let muted = saved.muted ?? false
-let audio
-function sound(notes) {
-  if (muted || !window.AudioContext) return
-  audio ??= new AudioContext()
-  notes.forEach((freq, i) => {
-    const osc = audio.createOscillator()
-    const gain = audio.createGain()
-    const time = audio.currentTime + i * .085
-    osc.type = 'square'
-    osc.frequency.value = freq
-    gain.gain.setValueAtTime(.035, time)
-    gain.gain.exponentialRampToValueAtTime(.001, time + .13)
-    osc.connect(gain).connect(audio.destination)
-    osc.start(time)
-    osc.stop(time + .14)
+
+function loadClips(folder, names, volume = .5) {
+  return names.map(name => {
+    const clip = new Audio('sound/'+folder+'-'+name+'.mp3')
+    clip.volume = volume
+    return clip
   })
 }
+const clips = {
+  attack: loadClips('attack/dragon-studio', ['sword-slice-393847', 'sword-slice-2-393845', 'violent-sword-slice-393839', 'violent-sword-slice-2-393841']),
+  punch: loadClips('punch/universfield-punch', ['03-352040', '04-383965', '06-635893', '140236', 'impact-hit-567196']),
+  potion: loadClips('potion/freesound_community', ['health-pickup-6860']),
+  // Clips at full volume are much quieter recordings than the rest.
+  weapon: loadClips('equip/freesound_community', ['item-equip-6904'], 1),
+  avoid: [
+    ...loadClips('avoid/freesound_community', ['snow-step-1-81064', 'snow-step-2-102324', 'snow-step-3-81065', 'water-step-90358'], 1),
+    ...loadClips('avoid/yarzur_ofc', ['st1-footstep-sfx-323053'])
+  ],
+  win: [
+    ...loadClips('win/freesound_community', ['badge-coin-win-14675'], 1),
+    ...loadClips('win/xmer', ['soft-treble-win-fade-out-ending-sound-effect-416829'], 1)
+  ],
+  deal: loadClips('new/oxidvideos', ['taking-playing-card-3-522513']),
+  card: loadClips('card/oxidvideos', ['taking-playing-card-2-522516', 'taking-playing-card-522520']),
+  button: loadClips('button/denielcz', ['immersivecontrol-button-click-sound-463065'])
+}
+let clickHasSound = false
+function playClip(type) {
+  clickHasSound = true
+  if (muted) return
+  const clip = clips[type][Math.floor(Math.random() * clips[type].length)]
+  clip.currentTime = 0
+  clip.play().catch(() => {})
+}
+// Controls without their own sound get the button click, after their handlers run.
+document.addEventListener('click', () => { clickHasSound = false }, true)
+document.addEventListener('click', event => {
+  if (!clickHasSound && event.target.closest('button, summary, a')) playClip('button')
+})
 
 const music = new Audio()
 music.volume = .3
@@ -84,7 +106,6 @@ function reset() {
   game = Scoundrel.start()
   roomsAvoided = 0
   $('room').replaceChildren()
-  sound([330, 494, 660])
   render()
 }
 function preview(card) {
@@ -98,7 +119,7 @@ function preview(card) {
 
 function showResult(resume) {
   const won = game.health > 0
-  sound(won ? [392,494,587,784] : [220,165,110,55])
+  if (won) playClip('win')
   const actions = [['Play again', reset]]
   if (resume) actions.push(['Back to game', resume])
   modal(won ? 'Dungeon cleared!' : 'You have fallen',
@@ -113,15 +134,16 @@ function play(card, armed) {
   Scoundrel.take(game, card, armed)
   effects.resolve(node, card.type, game.health - hp, armed, spent)
   render()
+  playClip(card.type === 'monster' ? (armed ? 'attack' : 'punch') : card.type)
+  // Bare-handed deaths already play a punch.
+  if (armed && game.health <= 0) playClip('punch')
   if (game.score !== null) return showResult()
-  if (game.health < hp) sound([164,82])
-  else if (card.type === 'potion') sound([523,659,784])
-  else sound([330,440])
   if (keyboard) $('room').querySelector('.card').focus()
 }
 
 function choose(card) {
   if (card.type !== 'monster') return play(card)
+  playClip('card')
   const armed = Scoundrel.canStrike(game, card)
   const choices = []
   if (game.weapon) choices.push(armed ?
@@ -192,6 +214,7 @@ function render() {
   for (const node of [...$('room').children]) {
     if (!g.room.some(c => node.id === 'card'+c.art)) node.remove()
   }
+  if (g.room.some(card => !$('card'+card.art))) playClip('deal')
   g.room.forEach((card,i) => {
     const slot = i + (g.turn === Scoundrel.rooms ? 2 : 1)
     const button = $('card'+card.art) || addCard(card, slot)
@@ -244,7 +267,7 @@ $('avoid').onclick = () => {
   Scoundrel.avoid(game)
   roomsAvoided++
   $('room').replaceChildren()
-  sound([494,330])
+  playClip('avoid')
   render()
   if (document.activeElement === document.body) $('room').querySelector('.card').focus()
 }
@@ -260,7 +283,6 @@ showMuted('music', music.muted, 'music')
 $('sound').onclick = () => {
   muted = !muted
   showMuted('sound', muted, 'sound effects')
-  sound([660])
 }
 $('music').onclick = () => {
   music.muted = !music.muted
