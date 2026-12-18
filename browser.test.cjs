@@ -33,6 +33,11 @@ async function test() {
     await page.click('#start')
     assert.equal(await page.isVisible('#start'),false)
     assert.equal(await page.isVisible('#health'),true)
+    assert.equal(await page.isVisible('#developer'),false)
+    await page.keyboard.press('Control+d')
+    assert.equal(await page.isVisible('#developer'),false)
+    await page.keyboard.press('d')
+    assert.equal(await page.isVisible('#developer'),true)
     assert.equal(await introScale(),1.21)
     assert.equal(await vignette(),'0')
     const gameTitle = await titleBox()
@@ -138,6 +143,8 @@ async function test() {
     const beforeWin = await page.evaluate(()=>JSON.stringify(game))
     await page.click('#win')
     assert.equal(await page.isVisible('#danger'),false)
+    await page.keyboard.press('d')
+    await page.keyboard.press('d')
     assert.equal(await page.textContent('#heading'),'Dungeon cleared!')
     assert.equal(await scene(),'escape')
     assert.equal(await page.isVisible('main'),false)
@@ -301,7 +308,7 @@ async function test() {
     await page.click('#next-room')
     assert.equal(await scene(),'ice')
     assert.equal(await page.evaluate(()=>JSON.stringify(game)),beforePreview)
-    await page.click('#developer summary')
+    await page.keyboard.press('d')
     await page.waitForSelector('#dungeon.current')
     const spider = page.locator('#card8')
     const box = await spider.boundingBox()
@@ -411,13 +418,12 @@ async function test() {
     for (const [selector, ...types] of [
       ['#sound'], ['#sound','button'], ['#music','button'], ['#music','button'],
       ['#help','button'], [back,'button'], ['#win','win'], [back,'deal'],
-      ['#developer summary','button'], ['#developer summary','button'],
       ['#card0','card'], [back,'button'], ['#avoid','avoid','deal'],
       ['#room .monster','card'], ['#options button:first-child','punch'],
       ['#restart','button'], [back,'deal'], ['h1 img']
     ]) assert.deepEqual(await plays(selector),types,selector)
     const settings = () => page.evaluate(() => [muted, music.muted, $('sound').title, $('music').title,
-      $('zoom').value, $('room-offset').value, $('developer').open])
+      $('zoom').value, $('room-offset').value, !$('developer').hidden])
     await page.click('#music')
     await page.reload()
     await page.evaluate(() => { document.getElementById('start').click() })
@@ -429,7 +435,7 @@ async function test() {
     assert.deepEqual(await settings(),[false,true,'Mute sound effects','Enable music','101%','+0.5%',false])
     await page.click('#sound')
     await page.click('#music')
-    await page.click('#developer summary')
+    await page.keyboard.press('d')
     await page.click('#room-up')
     await page.reload()
     await page.click('#start')
@@ -439,7 +445,7 @@ async function test() {
     await page.reload()
     await page.click('#start')
     await page.waitForSelector('.card')
-    assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',true])
+    assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',false])
     await page.click('#sound')
     await page.evaluate(() => Object.keys(clips).forEach(playClip))
     assert.deepEqual(await heard(),[])

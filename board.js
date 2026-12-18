@@ -21,7 +21,7 @@ let saved = {}
 // Storage throws when the browser blocks it. Play on with the defaults.
 try { saved = JSON.parse(localStorage.getItem('scoundrel')) ?? {} } catch {}
 function saveSettings() {
-  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, developer:$('developer').open}
+  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, showDeveloper:!$('developer').hidden}
   try { localStorage.setItem('scoundrel', JSON.stringify(settings)) } catch {}
 }
 let muted = saved.muted ?? false
@@ -62,7 +62,7 @@ function playClip(type) {
 // Controls without their own sound get the button click, after their handlers run.
 document.addEventListener('click', () => { clickHasSound = false }, true)
 document.addEventListener('click', event => {
-  if (!clickHasSound && event.target.closest('button, summary, a')) playClip('button')
+  if (!clickHasSound && event.target.closest('button, a')) playClip('button')
 })
 
 const music = new Audio()
@@ -226,7 +226,7 @@ function render() {
 }
 let roomZoom = saved.roomZoom ?? 121
 let roomOffset = saved.roomOffset ?? 3
-$('developer').open = saved.developer ?? true
+$('developer').hidden = !saved.showDeveloper
 function adjustRoom(step, shift = 0) {
   roomZoom = Math.max(100, roomZoom + step)
   const limit = (roomZoom - 100) / 2
@@ -258,10 +258,13 @@ $('win').onclick = () => {
     render()
   })
 }
-$('developer').ontoggle = () => {
+document.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+  $('developer').hidden = !$('developer').hidden
   saveSettings()
-  if (!$('developer').open) effects.enterRoom(game.turn, roomsAvoided)
-}
+  // Leave any previewed room.
+  if ($('developer').hidden) effects.enterRoom(game.turn, roomsAvoided, victory)
+})
 $('avoid').innerHTML = icon('avoid')+' Avoid room'
 $('avoid').onclick = () => {
   effects.avoid()

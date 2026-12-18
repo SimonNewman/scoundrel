@@ -75,8 +75,8 @@
       <div class="equipped"><div class="label">Equipped weapon</div><div id="weapon"></div></div>
       <div class="slain"><div class="label">Slain monsters</div><div id="kills"></div></div>
     </section>
-    <details id="developer" open>
-      <summary>Developer</summary>
+    <section id="developer" aria-label="Developer" hidden>
+      <div>Developer</div>
       <div class="adjust" role="group" aria-label="Room zoom">
         <button id="zoom-out" aria-label="Zoom out">−</button>
         <output id="zoom" aria-label="Room zoom"></output>
@@ -89,7 +89,7 @@
       </div>
       <button id="next-room" title="Preview the next background without playing cards">Next room</button>
       <button id="win" title="Show a win with your current health">Win</button>
-    </details>
+    </section>
     <div class="sr" role="status" id="status"></div>
     <div id="effects" aria-hidden="true"></div>
   </main>
