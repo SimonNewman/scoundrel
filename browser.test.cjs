@@ -11,7 +11,33 @@ async function test() {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', msg => { if (['warning','error'].includes(msg.type())) errors.push(msg.text()) })
+    // Keep shuffles in their listed order so each room is predictable.
+    await page.addInitScript(() => {
+      window.realRandom = Math.random
+      Math.random = () => .999
+    })
     await page.goto(pathToFileURL('index.html').href)
+    const introScale = () => page.locator('#scenery .current').evaluate(el => Number(getComputedStyle(el).scale))
+    const vignette = () => page.locator('#vignette').evaluate(el => getComputedStyle(el).opacity)
+    assert.equal(await vignette(),'1')
+    const titleBox = () => page.locator('h1').boundingBox()
+    const introTitle = await titleBox()
+    const viewport = page.viewportSize()
+    assert.ok(Math.abs(introTitle.x + introTitle.width/2 - viewport.width/2) < 1)
+    assert.ok(Math.abs(introTitle.y + introTitle.height/2 - viewport.height/2) < 5)
+    assert.equal(await introScale(),1)
+    assert.equal(await page.isVisible('#health'),false)
+    assert.equal(await page.isVisible('#avoid'),false)
+    assert.equal(await page.locator('.card').count(),0)
+    await page.screenshot({path:join(tmpdir(),'scoundrel-intro.png')})
+    await page.click('#start')
+    assert.equal(await page.isVisible('#start'),false)
+    assert.equal(await page.isVisible('#health'),true)
+    assert.equal(await introScale(),1.21)
+    assert.equal(await vignette(),'0')
+    const gameTitle = await titleBox()
+    assert.ok(gameTitle.width < introTitle.width && gameTitle.y < introTitle.y)
+    assert.ok(Math.abs(gameTitle.x + gameTitle.width/2 - viewport.width/2) < 1)
     assert.equal(await page.textContent('#zoom'),'121%')
     assert.equal(await page.textContent('#room-offset'),'+3%')
     await page.evaluate(async () => {
@@ -50,7 +76,24 @@ async function test() {
       return scenes
     })
     assert.ok(longRun.every((name,i) => name !== longRun[i-1]))
-    assert.equal(longRun.at(-1),'vault')
+    const starts = await page.evaluate(() => {
+      const fixed = Math.random
+      Math.random = realRandom
+      const starts = Array.from({length:60}, () => {
+        effects.clear()
+        const scenes = Array.from({length:20}, (_, i) => {
+          effects.enterRoom(i+1)
+          return document.querySelector('#scenery .current').id
+        })
+        if (scenes.some((name,i) => name === scenes[i-1]) || new Set(scenes.slice(0,5)).size !== 5) throw new Error(scenes.join())
+        return scenes[0]
+      })
+      Math.random = fixed
+      effects.clear()
+      effects.enterRoom(1)
+      return starts
+    })
+    assert.equal(new Set(starts).size,5)
     const scene = () => page.getAttribute('#scenery .current','id')
     const travelCount = () => page.locator('#scenery').evaluate(el=>el.getAnimations({subtree:true}).length)
     const ambientCount = () => page.locator('.ambience').evaluate(el=>el.getAnimations({subtree:true}).length)
@@ -143,7 +186,7 @@ async function test() {
     assert.equal(await page.textContent('#turn'),'1')
     assert.equal(await scene(),'dungeon')
     await page.emulateMedia({reducedMotion:'no-preference'})
-    for (const [turn, motion] of [[1,'wisp'],[2,'firefly'],[3,'snow'],[5,'ember'],[6,'treasure']]) {
+    for (const [turn, motion] of [[1,'wisp'],[2,'firefly'],[3,'snow'],[4,'ember'],[5,'treasure']]) {
       await page.evaluate(turn => effects.enterRoom(turn),turn)
       assert.equal(await page.getAttribute('.ambience','data-room'),await scene())
       assert.equal(await page.locator('.motes i').first().evaluate(el => getComputedStyle(el).animationName),motion)
@@ -290,7 +333,7 @@ async function test() {
     }
     assert.equal(await page.textContent('#heading'),'You have fallen')
     assert.match(await track(),dungeonTrack)
-    assert.equal(await scene(),'vault')
+    assert.equal(await scene(),'dungeon')
     await page.click('#options button')
     await page.evaluate(() => {
       game = Scoundrel.start([Scoundrel.cards[26],Scoundrel.cards[25]])
@@ -354,15 +397,25 @@ async function test() {
       $('zoom').value, $('room-offset').value, $('developer').open])
     await page.click('#music')
     await page.reload()
+    await page.evaluate(() => { document.getElementById('start').click() })
+    assert.equal(await page.getAttribute('body','class'),'entering')
+    assert.ok(await travelCount() > 0)
+    assert.equal(await page.locator('.card').count(),0)
+    await page.waitForSelector('.card')
+    assert.equal(await page.getAttribute('body','class'),'')
     assert.deepEqual(await settings(),[false,true,'Mute sound effects','Enable music','101%','+0.5%',false])
     await page.click('#sound')
     await page.click('#music')
     await page.click('#developer summary')
     await page.click('#room-up')
     await page.reload()
+    await page.click('#start')
+    await page.waitForSelector('.card')
     assert.deepEqual(await settings(),[true,false,'Enable sound effects','Mute music','101%','0%',true])
     await page.addInitScript(() => Object.defineProperty(window,'localStorage',{get() { throw new Error('blocked') }}))
     await page.reload()
+    await page.click('#start')
+    await page.waitForSelector('.card')
     assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',true])
     await page.click('#sound')
     await page.evaluate(() => Object.keys(clips).forEach(playClip))

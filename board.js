@@ -68,7 +68,7 @@ document.addEventListener('click', event => {
 const music = new Audio()
 music.volume = .3
 music.muted = saved.musicMuted ?? false
-let victory
+let victory = false
 function playMusic() {
   const tracks = victory ? ['439_Goodhaven'] : ['435_The_Undercroft', '499_Ravaged_Lands', '521_The_Last_Watcher']
   music.src = 'music/'+tracks[Math.floor(Math.random() * tracks.length)]+'.mp3'
@@ -299,4 +299,13 @@ $('help').onclick = () => modal('How to play',
     <p><b>Score.</b> Keep your remaining HP. Finish at 20 with a potion to add its value. On death, subtract all remaining monsters from your final HP.</p>
     <a href="Scoundrel.pdf" target="_blank" rel="noopener">Original rules by Zach Gage and Kurt Bieg</a>
   </div>`, [['Back to game']])
-render()
+$('start').onclick = async () => {
+  const keyboard = $('start').matches(':focus-visible')
+  document.body.className = 'entering'
+  await effects.approach()
+  document.body.className = ''
+  render()
+  if (keyboard) $('room').querySelector('.card').focus()
+}
+effects.enterRoom(1)
+playMusic()

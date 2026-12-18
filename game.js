@@ -25,14 +25,16 @@ const Scoundrel = (() => {
   ]
   const rooms = Math.ceil(cards.length / 3)
 
-  function start(deck) {
-    if (!deck) {
-      deck = cards.slice()
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1))
-        ;[deck[i], deck[j]] = [deck[j], deck[i]]
-      }
+  function shuffle(items) {
+    items = items.slice()
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[items[i], items[j]] = [items[j], items[i]]
     }
+    return items
+  }
+
+  function start(deck = shuffle(cards)) {
     return {
       room: deck.slice(0, 4), deck: deck.slice(4), health: 20, weapon: null, slain: [],
       discard: [], turn: 1, taken: 0, avoided: false, drank: false, score: null
@@ -87,6 +89,6 @@ const Scoundrel = (() => {
       g.room.push(...g.deck.splice(0, 3))
     }
   }
-  return { cards, rooms, start, canAvoid, avoid, canStrike, damage, take }
+  return { cards, rooms, shuffle, start, canAvoid, avoid, canStrike, damage, take }
 })()
 if (typeof module !== 'undefined') module.exports = Scoundrel

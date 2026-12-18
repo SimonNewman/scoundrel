@@ -10,22 +10,23 @@
   <script defer src="effects.js"></script>
   <script defer src="board.js"></script>
 </head>
-<body>
+<body class="intro">
   <div id="scenery" aria-hidden="true">
-    <img id="dungeon" class="current" src="art/rooms/wide/dungeon.png" alt="" fetchpriority="high">
+    <img id="dungeon" src="art/rooms/wide/dungeon.png" alt="">
     <img id="grove" src="art/rooms/wide/grove.png" alt="">
     <img id="ice" src="art/rooms/wide/ice.png" alt="">
     <img id="forge" src="art/rooms/wide/forge.png" alt="">
     <img id="vault" src="art/rooms/wide/vault.png" alt="">
     <img id="escape" src="art/rooms/wide/escape.png" alt="" fetchpriority="low">
   </div>
-  <div class="ambience" data-room="dungeon" aria-hidden="true">
+  <div class="ambience" aria-hidden="true">
     <div class="torch"><i></i><i></i><i></i><i></i></div>
     <div class="torch"><i></i><i></i><i></i><i></i></div>
     <div class="air"></div>
     <div class="motes"></div>
     <div class="crystals"></div><div class="crystals"></div>
   </div>
+  <div id="vignette" aria-hidden="true"></div>
   <main>
     <header>
       <div id="health">
@@ -47,6 +48,7 @@
         <button id="restart" aria-label="Restart game" title="Restart game"></button>
       </nav>
     </header>
+    <button id="start">New game</button>
     <section class="progress" aria-label="Dungeon progress">
       <div>Room <span id="turn"></span> <span class="dim">/ 15</span></div>
       <div id="track" role="progressbar" aria-label="Rooms cleared" aria-valuemin="0" aria-valuemax="15"></div>

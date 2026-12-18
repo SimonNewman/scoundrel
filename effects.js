@@ -4,11 +4,16 @@ const effects = (() => {
   const draw = document.getElementById('draw')
   const gold = '#ffdc73', mint = '#77ffc5', ice = '#91e7ff', red = '#ff787a'
 
-  const route = [
-    'dungeon', 'grove', 'ice', 'dungeon', 'forge',
-    'vault', 'grove', 'dungeon', 'ice', 'vault',
-    'forge', 'grove', 'ice', 'forge'
-  ]
+  const route = []
+  // Every five rooms show all five backgrounds in a new order, never the same one twice in a row.
+  function roomAt(index) {
+    while (route.length <= index) {
+      const next = Scoundrel.shuffle(['dungeon', 'grove', 'ice', 'forge', 'vault'])
+      if (next[0] === route.at(-1)) next.push(next.shift())
+      route.push(...next)
+    }
+    return route[index]
+  }
   const scenery = document.getElementById('scenery')
   const ambience = document.querySelector('.ambience')
   const motes = ambience.querySelector('.motes')
@@ -31,24 +36,21 @@ const effects = (() => {
   let previewIndex = 0
   function enterRoom(turn, avoided = 0, won = false) {
     if (won) return showRoom(true, 'escape')
-    const index = turn - 1 + avoided
-    // Extra visits loop through the last three chambers before the final vault.
-    previewIndex = index < route.length ? index : route.length - 3 + (index - route.length) % 3
-    if (turn === Scoundrel.rooms) previewIndex = route.length
-    showRoom(index !== 0)
+    previewIndex = turn - 1 + avoided
+    showRoom(previewIndex !== 0)
   }
 
   function previewNext() {
-    previewIndex = (previewIndex + 1) % (route.length + 1)
+    previewIndex++
     showRoom(true)
   }
 
-  function showRoom(animate, room = route[previewIndex] ?? 'vault') {
+  function showRoom(animate, room = roomAt(previewIndex)) {
     const from = scenery.querySelector('.current')
     const to = document.getElementById(room)
     if (from === to) return
     stopTravel()
-    from.classList.remove('current')
+    from?.classList.remove('current')
     to.classList.add('current')
     ambience.dataset.room = to.id
     if (reduced.matches || !animate) return
@@ -62,6 +64,13 @@ const effects = (() => {
       node.animate([{scale:1,offset:0}], {duration:530,delay:245,fill:'backwards',easing:'ease-out'})
     }
     ambience.animate([{opacity:0},{opacity:0,offset:.64},{opacity:1}],775)
+  }
+
+  // Zoom from the intro's full view to the resting scale set in CSS.
+  function approach() {
+    if (reduced.matches) return
+    return Promise.allSettled([scenery.querySelector('.current'), ambience].map(node =>
+      node.animate([{scale:1,offset:0}], {duration:800,easing:'ease-in-out'}).finished))
   }
 
   // The button stays in its grid cell while its surface moves.
@@ -207,5 +216,9 @@ const effects = (() => {
     if (reduced.matches) document.querySelectorAll('#room .surface').forEach(node =>
       node.getAnimations().forEach(animation => animation.cancel()))
   }
-  return {enterRoom, previewNext, tilt, deal, move, resolve, avoid, clear: () => layer.replaceChildren()}
+  function clear() {
+    layer.replaceChildren()
+    route.length = 0
+  }
+  return {enterRoom, previewNext, approach, tilt, deal, move, resolve, avoid, clear}
 })()
