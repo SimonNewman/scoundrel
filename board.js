@@ -1,5 +1,14 @@
 const $ = id => document.getElementById(id)
-const dialog = document.querySelector('dialog')
+const dialog = $('prompt')
+const portrait = matchMedia('(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:768px)')
+// Stack the rotation prompt above any pending combat choice.
+function updateOrientation() {
+  if (portrait.matches) $('rotate').showModal()
+  else $('rotate').close()
+}
+$('rotate').oncancel = event => event.preventDefault()
+portrait.onchange = updateOrientation
+updateOrientation()
 const paths = {
   sound: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 5h1v1h1v4h-1v1h-1V9h1V7h-1ZM13 2h1v1h1v2h1v6h-1v2h-1v1h-1v-2h1V4h-1Z',
   soundOff: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',

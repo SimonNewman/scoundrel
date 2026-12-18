@@ -1,0 +1,80 @@
+body{
+  height:100dvh;min-height:0;grid-template:100% / 100%;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%
+}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ambience{position:fixed}
+#rotate{background:none;border:0;outline:none;box-shadow:none;width:min(88vw,440px);padding:0;margin:auto}
+#rotate::backdrop{background:linear-gradient(#0b051687,#0b0516de),url(art/rooms/wide/dungeon.png) center / cover}
+#rotate img{width:100%}
+#rotate svg{width:88px;margin:36px auto 20px}
+#rotate-title{font-size:clamp(20px,6vw,30px);margin-bottom:12px}
+#rotate p{margin:0;font-size:16px}
+
+@media (orientation:landscape){
+  main{
+    width:min(100%,250dvh);height:min(100%,60vw);aspect-ratio:auto;container-type:size;
+    --top:clamp(58px,21cqh,14cqw);--bottom:max(7px,2.5cqh);--footer:max(68px,18cqh)
+  }
+  header{top:1.6cqh;height:max(44px,13cqh);left:2%;right:2%}
+  h1{width:min(30cqw,69cqh)}
+  .intro h1{translate:-50% 33cqh;scale:2.2}
+  #start{top:62%;font-size:clamp(17px,2.4cqw,26px);padding:10px 26px;min-height:46px}
+  #health svg{width:5cqw}
+  .hp,.hp span{font-size:clamp(12px,1.8cqw,21px)}
+  .hp strong{font-size:1.24em}
+  .meter{width:16cqw;height:1.5cqw}
+  nav button{width:max(44px,4.4cqw);height:max(44px,4.4cqw);border-radius:5px}
+  nav svg{width:max(21px,2.4cqw)}
+  .progress{top:calc(var(--top) * .68);font-size:clamp(11px,1.6cqw,19px)}
+  #track i{height:1cqw}
+
+  .table{inset:var(--top) 0 var(--bottom);grid-template-columns:15% 70% 15%;grid-template-rows:1fr var(--footer);row-gap:2.5cqh}
+  .pile{grid-row:1 / 3;font-size:clamp(11px,1.6cqw,19px)}
+  #room{grid-area:1 / 2;align-self:center;height:min(100%,26cqw)}
+  .value{font-size:clamp(18px,3.1cqw,36px)}
+  .type-icon svg{width:2.5cqw}
+  .art{inset:max(25px,4.2cqw) 1.25cqw max(48px,7cqw)}
+  .name,.name.long{font-size:clamp(11px,1.6cqw,20px);height:2.3em;bottom:max(20px,2.9cqw)}
+  .kind{font-size:clamp(9px,1.25cqw,16px);height:1.55em;bottom:.8cqw;padding:0}
+  .card .name,.card .kind{text-shadow:0 1px 1px #090417}
+
+  .actions,.equipment{top:auto;bottom:var(--bottom);height:var(--footer)}
+  .actions{right:15%;width:21%;flex-direction:column;gap:1.5cqh;justify-content:flex-end;font-size:clamp(12px,1.7cqw,20px)}
+  #choice i{width:1cqw;height:1cqw}
+  #avoid{width:100%;min-height:44px;justify-content:center;gap:6px}
+  #avoid svg{width:1.2em}
+  #hint{display:none}
+  .equipment{left:15%;width:47%;padding:1cqw;gap:1cqw}
+  #slot{flex:none;width:5.6cqw;height:5.6cqw}
+  #slot span,.label{font-size:clamp(10px,1.35cqw,16px)}
+  .equipped{width:18cqw}
+  .slain{padding-left:1cqw}
+  #weapon,#kills{font-size:clamp(11px,1.55cqw,19px)}
+  #kills{max-height:2.4em}
+  @container (width < 630px){
+    body:not(.intro) h1{left:45%;width:26cqw}
+    .progress{width:90%}
+    #choice{font-size:11px;white-space:nowrap}
+    .name.long{font-size:10px}
+  }
+  @container (width < 550px){
+    body:not(.intro) h1,#choice i{display:none}
+    .progress{width:83%;top:2cqh;flex-direction:column}
+    .pile span{display:block}
+  }
+
+  dialog,[data-room="escape"] ~ dialog{
+    width:min(540px,85vw);max-height:calc(100dvh - 24px);padding:16px;font-size:16px
+  }
+  h2{font-size:22px;margin-bottom:10px}
+  #options{gap:10px;margin-top:14px}
+  #options button{font-size:16px;min-height:44px;padding:8px}
+  #prompt[open]:has(#message img){display:grid;grid-template-columns:44% 1fr;column-gap:14px;align-items:center}
+  #prompt:has(#message img) #options{grid-area:1 / 2 / 3;margin:0}
+  #message img{height:min(28dvh,120px);margin-bottom:6px}
+  .rules{max-height:calc(100dvh - 155px);overflow:auto;padding:0 6px}
+  .rules p:first-child{margin-top:0}
+  [data-room="escape"] ~ dialog{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}
+}

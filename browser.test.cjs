@@ -4,9 +4,74 @@ const assert = require('node:assert/strict')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 
+async function mobile(browser) {
+  const page = await browser.newPage({isMobile:true,hasTouch:true,reducedMotion:'reduce',viewport:{width:390,height:844}})
+  const snap = name => page.screenshot({path:join(tmpdir(),'scoundrel-mobile-'+name+'.png')})
+  await page.goto(pathToFileURL('index.html').href)
+  await page.waitForSelector('#rotate[open]')
+  await snap('portrait')
+  await page.setViewportSize({width:844,height:390})
+  await page.waitForSelector('#rotate',{state:'hidden'})
+  await snap('intro')
+  await page.tap('#start')
+  await page.evaluate(async () => {
+    const hand = [8,29,38,0].map(i=>Scoundrel.cards[i])
+    game = Scoundrel.start([...hand,...Scoundrel.cards.filter(c=>!hand.includes(c))])
+    render()
+    await Promise.all([...document.images].map(image=>image.decode()))
+  })
+  for (const [width,height] of [[844,390],[740,280],[1024,768],[667,375],[568,320]]) {
+    await page.setViewportSize({width,height})
+    await snap(width)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight && document.documentElement.scrollWidth<=innerWidth))
+    const cards = await page.locator('.card').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()))
+    assert.equal(cards.length,4)
+    const avoid = await page.locator('#avoid').boundingBox()
+    assert.ok(cards.every(r=>r.top===cards[0].top && r.bottom < avoid.y))
+    assert.ok(avoid.height>=44 && avoid.y+avoid.height<=height)
+    const title = await page.locator('h1').boundingBox()
+    assert.ok(title.x+title.width < (await page.locator('nav').boundingBox()).x)
+  }
+  const clipped = await page.evaluate(() => {
+    const label = document.querySelector('.name')
+    const failures = []
+    for (const {name} of Scoundrel.cards) {
+      label.textContent = name
+      label.classList.toggle('long',name.length>15)
+      if (label.scrollWidth>label.clientWidth || label.scrollHeight>label.clientHeight) failures.push(name)
+    }
+    label.textContent = game.room[0].name
+    label.classList.remove('long')
+    return failures
+  })
+  assert.deepEqual(clipped,[])
+  await page.tap('#card29')
+  await page.tap('#card8')
+  await snap('battle')
+  await page.setViewportSize({width:320,height:568})
+  await page.waitForSelector('#rotate[open]')
+  await page.setViewportSize({width:568,height:320})
+  await page.waitForSelector('#rotate',{state:'hidden'})
+  assert.equal(await page.textContent('#heading'),'Giant Spider')
+  await page.tap('#options button:first-child')
+  assert.equal(await page.textContent('#hp'),'19')
+  await page.tap('#card38')
+  assert.equal(await page.textContent('#turn'),'2')
+  await page.tap('#help')
+  await snap('rules')
+  await page.tap('#options button')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.tap('#avoid')
+  assert.equal(await page.isDisabled('#avoid'),true)
+  await page.waitForFunction(()=>[...document.querySelectorAll('.card')].every(c=>!c.style.pointerEvents))
+  await snap('next')
+  await page.close()
+}
+
 async function test() {
   const browser = await chromium.launch({executablePath: process.env.CHROME})
   try {
+    await mobile(browser)
     const page = await browser.newPage({reducedMotion:'reduce'})
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
