@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { start, rooms, cards, canAvoid, avoid, canStrike, take } = require('./game')
+const { start, winningRoute, rooms, cards, canAvoid, avoid, canStrike, take } = require('./game')
 const deal = (...ids) => start(ids.map(i => cards[i]))
 
 test('44 distinct cards with the original values', () => {
@@ -71,15 +71,54 @@ test('death counts overkill and remaining enemies, including those still face up
   assert.equal(g.health,-7)
 })
 
-test('a complete run ends on the second card of room 15 and awards the final potion bonus', () => {
-  // Stage a winning route with strong weapons first and healing between large enemies.
-  const route = [
-    34,25,24, 43,23,22, 42,21,20, 41,19,18,
-    40,17,16, 15,14,13, 12,11,10, 9,8,7, 6,5,4, 3,2,1,
-    0,26,27, 28,29,30, 31,32,33, 35,36,37, 38,39
-  ]
-  assert.equal(new Set(route).size,44)
-  const g = deal(...route)
+function replayWin(g) {
+  const deck = [...g.room, ...g.deck]
+  const moves = winningRoute(deck)
+  assert.equal(moves.length, deck.length)
+  for (const move of moves) {
+    if (move.avoid) {
+      assert.ok(canAvoid(g))
+      avoid(g)
+    }
+    assert.ok(g.room.includes(move.card))
+    if (move.armed) assert.ok(canStrike(g, move.card))
+    take(g, move.card, move.armed)
+    assert.ok(g.health > 0)
+  }
+  assert.equal(g.room.length + g.deck.length, 0)
+  assert.ok(g.score > 0)
+  return moves
+}
+
+test('reject lethal rooms and find a win that requires avoiding the opening room', () => {
+  assert.equal(winningRoute(cards.slice(18,26)), null)
+  const moves = replayWin(deal(25,24,23,22,34,43,42,41))
+  assert.ok(moves[0].avoid)
+})
+
+test('new games give varied full decks with legal winning routes', t => {
+  let seed = 123
+  t.mock.method(Math, 'random', () => {
+    seed = (1664525 * seed + 1013904223) >>> 0
+    return seed / 2 ** 32
+  })
+  const deals = new Set()
+  for (let i = 0; i < 20; i++) {
+    const g = start()
+    const deck = [...g.room, ...g.deck]
+    assert.equal(deck.length, 44)
+    assert.deepEqual(new Set(deck), new Set(cards))
+    deals.add(deck.map(c => c.art).join(','))
+    replayWin(g)
+  }
+  assert.ok(deals.size > 1)
+})
+
+test('repeated losing shuffles fall back to a complete win with the final potion bonus', t => {
+  // Leave the deck in its original order, with all monsters first.
+  t.mock.method(Math, 'random', () => 0.999)
+  const g = start()
+  assert.deepEqual(new Set([...g.room, ...g.deck]), new Set(cards))
   for (let i=0;i<42;i++) {
     assert.equal(g.turn,1+Math.floor(i/3))
     const card = g.room[0]

@@ -34,7 +34,7 @@ const Scoundrel = (() => {
     return items
   }
 
-  function start(deck = shuffle(cards)) {
+  function start(deck = winnableDeck()) {
     return {
       room: deck.slice(0, 4), deck: deck.slice(4), health: 20, weapon: null, slain: [],
       discard: [], turn: 1, taken: 0, avoided: false, drank: false, score: null
@@ -93,6 +93,76 @@ const Scoundrel = (() => {
       g.room.push(...g.deck.splice(0, 3))
     }
   }
-  return { cards, rooms, shuffle, start, canAvoid, avoid, canStrike, damage, deathScore, take }
+
+  function copyRun(g) {
+    return { ...g, room: g.room.slice(), deck: g.deck.slice(), slain: g.slain.slice(), discard: [] }
+  }
+
+  // Estimate HP after the remaining fights. Value unused supplies and
+  // weapons that can still hit strong monsters. Only used to order the search.
+  function priority(g) {
+    let score = g.health + (g.weapon?.value ?? 0) * (g.slain.at(-1)?.value ?? 14) / 8
+    for (const c of [...g.room, ...g.deck]) {
+      if (c.type === 'monster') score -= c.value
+      else score += c.value * (c.type === 'weapon' ? 1.5 : 1)
+    }
+    return score
+  }
+
+  // One step always consumes a card, optionally avoiding a room first.
+  function* successors(game) {
+    const choices = [game]
+    if (canAvoid(game)) {
+      const skipped = copyRun(game)
+      avoid(skipped)
+      choices.push(skipped)
+    }
+    for (const choice of choices) {
+      for (const card of choice.room) {
+        for (const armed of canStrike(choice, card) ? [true, false] : [false]) {
+          const g = copyRun(choice)
+          take(g, card, armed)
+          if (g.health > 0) yield { game: g, move: { avoid: choice !== game, card, armed } }
+        }
+      }
+    }
+  }
+
+  // Beam search by cards taken. Missing a win just costs us a reshuffle.
+  function winningRoute(deck) {
+    let routes = [{ game: start(deck), moves: [] }]
+    while (routes.length) {
+      const next = new Map()
+      for (const { game, moves } of routes) {
+        for (const { game: g, move } of successors(game)) {
+          if (g.score !== null) return [...moves, move]
+
+          // Same future choices at this depth: keep the healthiest run.
+          const key = [g.weapon?.value, g.slain.at(-1)?.value, g.drank, g.avoided,
+            ...g.room.map(c => c.art), '/', ...g.deck.map(c => c.art)].join(',')
+          if ((next.get(key)?.game.health ?? 0) >= g.health) continue
+          next.set(key, { game: g, moves: [...moves, move], rank: priority(g) })
+        }
+      }
+      routes = [...next.values()].sort((a, b) => b.rank - a.rank).slice(0, 8)
+    }
+    return null
+  }
+
+  function winnableDeck() {
+    for (let i = 0; i < 12; i++) {
+      const deck = shuffle(cards)
+      if (winningRoute(deck)) return deck
+    }
+    // Bound startup even with a broken RNG. Equip the 10, heal between
+    // pairs of big monsters, then block every remaining hit in descending order.
+    return [
+      34,25,24, 43,23,22, 42,21,20, 41,19,18,
+      40,17,16, 15,14,13, 12,11,10, 9,8,7, 6,5,4, 3,2,1,
+      0,26,27, 28,29,30, 31,32,33, 35,36,37, 38,39
+    ].map(i => cards[i])
+  }
+
+  return { cards, rooms, shuffle, winningRoute, start, canAvoid, avoid, canStrike, damage, deathScore, take }
 })()
 if (typeof module !== 'undefined') module.exports = Scoundrel
