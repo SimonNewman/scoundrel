@@ -1,6 +1,8 @@
 body{
   height:100dvh;min-height:0;grid-template:100% / 100%;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+  /* Keep the board centred when a landscape cutout occupies just one edge. */
+  padding-inline:max(env(safe-area-inset-left),env(safe-area-inset-right));
   -webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -37,7 +39,11 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   nav svg{width:max(21px,2.4cqw)}
   @container (width < 790px){
     nav{gap:5px}
-    body:not(.intro) h1{left:44%;width:26cqw}
+    body:not(.intro) h1{width:26cqw}
+    #track{width:18cqw}
+  }
+  @container (width < 740px){
+    body:not(.intro) h1{left:44%}
     .progress{width:88%}
   }
   .progress{top:calc(var(--top) * .68);font-size:clamp(11px,1.6cqw,19px)}

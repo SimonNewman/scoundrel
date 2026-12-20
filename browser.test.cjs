@@ -31,6 +31,23 @@ async function mobile(browser) {
     render()
     await Promise.all([...document.images].map(image=>image.decode()))
   })
+  // A phone cutout can reserve space on just one side in landscape fullscreen.
+  const cdp = await page.context().newCDPSession(page)
+  await page.tap('#fullscreen')
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement)
+  for (const insets of [{left:0,right:51},{left:51,right:0}]) {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets})
+    const board = await page.locator('main').boundingBox()
+    assert.ok(board.x >= 51 && board.x+board.width <= 844-51)
+    for (const selector of ['main','#room','h1','.progress']) {
+      const box = await page.locator(selector).boundingBox()
+      assert.ok(Math.abs(box.x+box.width/2 - 844/2) < 1, selector)
+    }
+  }
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{}})
+  await page.tap('#fullscreen')
+  await page.waitForFunction(() => !document.fullscreenElement)
+  await cdp.detach()
   for (const [width,height] of [[844,390],[740,280],[1024,768],[667,375],[568,320]]) {
     await page.setViewportSize({width,height})
     await snap(width)
