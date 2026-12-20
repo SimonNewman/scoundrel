@@ -207,7 +207,7 @@ function addCard(card, slot) {
 
 function render() {
   const g = game
-  const ending = g.score === null ? null : g.health > 0 ? 'escape' : 'graveyard'
+  const ending = g.score === null ? null : g.health > 0 ? 'escape' : 'fallen'
   const won = ending === 'escape'
   effects.enterRoom(g.turn, roomsAvoided, ending)
   if (won !== victory) {

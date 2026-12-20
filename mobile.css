@@ -91,4 +91,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .rules p:first-child{margin-top:0}
   .ending ~ #prompt{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}
   .ending ~ #prompt:has(button:only-child){width:clamp(234px,42vw,420px);padding:10px}
+  @media (max-height:360px){
+    [data-room="fallen"] ~ #prompt{padding:10px}
+    [data-room="fallen"] ~ #prompt h2{margin-bottom:4px}
+    [data-room="fallen"] ~ #prompt #message{line-height:1.2}
+    [data-room="fallen"] ~ #prompt #options{margin-top:6px}
+  }
 }
