@@ -25,6 +25,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     --top:clamp(58px,21cqh,14cqw);--bottom:max(7px,2.5cqh);--footer:max(68px,18cqh)
   }
   header{top:1.6cqh;height:max(44px,13cqh);left:2%;right:2%}
+  main #developer{top:max(54px,19cqh);max-height:calc(100% - max(60px,20cqh));overflow:auto}
   h1{width:min(30cqw,69cqh)}
   .intro h1{translate:-50% 33cqh;scale:2.2}
   #start{top:62%;font-size:clamp(17px,2.4cqw,26px);padding:10px 26px;min-height:46px}
@@ -84,9 +85,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   h2{font-size:22px;margin-bottom:10px}
   #options{gap:10px;margin-top:14px}
   #options button{font-size:16px;min-height:44px;padding:8px}
-  #prompt[open]:has(#message img){display:grid;grid-template-columns:44% 1fr;column-gap:14px;align-items:center}
-  #prompt:has(#message img) #options{grid-area:1 / 2 / 3;margin:0}
-  #message img{height:min(28dvh,120px);margin-bottom:6px}
+  #prompt[open]:has(#message [data-art]){display:grid;grid-template-columns:44% 1fr;column-gap:14px;align-items:center}
+  #prompt:has(#message [data-art]) #options{grid-area:1 / 2 / 3;margin:0}
+  #message [data-art]{height:min(28dvh,120px);margin-bottom:6px}
   .rules{max-height:calc(100dvh - 155px);overflow:auto;padding:0 6px}
   .rules p:first-child{margin-top:0}
   .ending ~ #prompt{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}

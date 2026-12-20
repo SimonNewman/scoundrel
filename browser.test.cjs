@@ -61,8 +61,38 @@ async function mobile(browser) {
   assert.deepEqual(clipped,[])
   await page.tap('#card29')
   await page.tap('#card8')
+  assert.equal(await page.getAttribute('#message img','src'),'art/v4/monsters/08-giant-spider.png')
   await snap('battle')
   await page.keyboard.press('d')
+  const art = page.locator('#card8 img, #card38 img, #slot img, #message img')
+  const sources = () => art.evaluateAll(images => images.map(img => img.getAttribute('src')))
+  const original = ['art/monsters/08-giant-spider.png', 'art/potions/38-adventurers-draught.png',
+    'art/weapons/29-ratcatcher-crossbow.png', 'art/monsters/08-giant-spider.png']
+  assert.equal(await page.textContent('#art-version'),'Card art V4')
+  assert.equal(await page.isVisible('#sprite-size'),false)
+  assert.deepEqual(await sources(),original.map(path => path.replace('art/','art/v4/')))
+  assert.equal(await page.locator('canvas[data-art]').count(),0)
+  await page.tap('#art-version')
+  assert.deepEqual(await sources(),original)
+  assert.equal(await page.isVisible('#sprite-size'),false)
+  await page.tap('#art-version')
+  assert.deepEqual(await sources(),original.map(path => path.replace('art/','art/v2/')))
+  assert.equal(await page.textContent('#art-version'),'Card art V2')
+  assert.equal(await page.isVisible('#sprite-size'),false)
+  assert.equal(await page.locator('canvas[data-art]').count(),0)
+  await page.tap('#art-version')
+  assert.equal(await page.textContent('#art-version'),'Card art V3')
+  await page.waitForFunction(() => ['#card8','#card38','#slot','#message'].every(selector => {
+    const sprite = document.querySelector(selector+' canvas')
+    return sprite && Math.max(sprite.width,sprite.height) === 64
+  }))
+  await page.fill('#sprite-size','96')
+  await page.tap('#sprite-larger')
+  assert.equal(await page.textContent('#sprite-pixels'),'97px')
+  assert.deepEqual(await page.locator('canvas[data-art]').evaluateAll(sprites =>
+    sprites.map(s => Math.max(s.width,s.height))),[97,97,97,97,97])
+  await page.tap('#sprite-smaller')
+  assert.equal(await page.textContent('#sprite-pixels'),'96px')
   await page.tap('#zoom-in')
   await page.setViewportSize({width:320,height:568})
   await page.waitForSelector('#rotate[open]')
@@ -164,11 +194,17 @@ async function test() {
     await page.evaluate(async () => {
       await document.fonts.ready
       await Promise.all([...document.images].map(image => image.decode()))
-      await Promise.all(Scoundrel.cards.map(c => {
-        const image = new Image()
-        image.src = cardImage(c)
-        return image.decode()
-      }))
+      for (let i=0;i<4;i++) {
+        $('art-version').click()
+        await Promise.all(Scoundrel.cards.map(async c => {
+          const art = cardArt(c)
+          const image = art.querySelector('img') || art
+          await image.decode()
+          if (artVersion === 4 && (art !== image || !image.getAttribute('src').startsWith('art/v4/') ||
+              image.naturalWidth !== 100 || image.naturalHeight !== 100))
+            throw new Error('Expected a 100px V4 PNG for '+c.name)
+        }))
+      }
       const deck = [8,29,38,0,4,5,6].map(i => Scoundrel.cards[i])
       game = Scoundrel.start([...deck,...Scoundrel.cards.filter(c=>!deck.includes(c))])
       render()
@@ -460,10 +496,10 @@ async function test() {
     await spider.hover({position:{x:35,y:70}})
     await page.evaluate(() => Promise.all(document.querySelector('#card8 .surface').getAnimations().map(a=>a.finished)))
     assert.deepEqual(await spider.boundingBox(),box)
-    const depth = await spider.evaluate(card => ['.name','.art img','.value'].map(selector =>
+    const depth = await spider.evaluate(card => ['.name','.art [data-art]','.value'].map(selector =>
       new DOMMatrix(getComputedStyle(card.querySelector(selector)).transform).m43))
     assert.deepEqual(depth,[12,24,18])
-    const shift = await spider.locator('.art img').evaluate(art => {
+    const shift = await spider.locator('.art [data-art]').evaluate(art => {
       const raised = art.getBoundingClientRect()
       art.style.transform = 'none'
       const flat = art.getBoundingClientRect()
@@ -608,13 +644,23 @@ async function test() {
     await page.click('#music')
     await page.keyboard.press('d')
     await page.click('#room-up')
+    assert.equal(await page.textContent('#art-version'),'Card art V4')
+    await page.click('#art-version')
+    assert.equal(await page.textContent('#art-version'),'Card art V1')
+    await page.click('#art-version')
+    await page.click('#art-version')
+    await page.fill('#sprite-size','80')
     await page.reload()
     assert.equal(await page.isVisible('#developer'),true)
+    assert.equal(await page.textContent('#art-version'),'Card art V3')
+    assert.equal(await page.inputValue('#sprite-size'),'80')
     await page.click('#start')
     await page.waitForSelector('.card')
+    await page.waitForFunction(() => [...document.querySelectorAll('#room canvas')].every(s => Math.max(s.width,s.height) === 80))
     assert.deepEqual(await settings(),[true,false,'Enable sound effects','Mute music','101%','0%',true])
     await page.addInitScript(() => Object.defineProperty(window,'localStorage',{get() { throw new Error('blocked') }}))
     await page.reload()
+    assert.equal(await page.textContent('#art-version'),'Card art V4')
     await page.click('#start')
     await page.waitForSelector('.card')
     assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',false])

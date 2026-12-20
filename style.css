@@ -106,7 +106,7 @@ button:enabled:active{translate:0 2px}
 .drift{position:absolute;inset:0;translate:0;transform-style:preserve-3d}
 .card .name,.card .kind{transform:translateZ(12px);text-shadow:0 3px 2px #090417}
 .card .art{transform-style:preserve-3d}
-.card .art img{transform:translateZ(24px);filter:drop-shadow(0 4px 2px #0a06188c)}
+.card .art [data-art]{transform:translateZ(24px);filter:var(--tone,brightness(1)) drop-shadow(0 4px 2px #0a06188c)}
 .card .value,.card .type-icon{transform:translateZ(18px)}
 .card .foil,.card .drift:after{transform:translateZ(25px)}
 .monster{--engraving:url(art/textures/scales.svg);--tile:2.15cqw}
@@ -131,8 +131,9 @@ button:enabled:active{translate:0 2px}
 .type-icon svg{width:1.95cqw}
 .art{inset:3.45cqw 1.53cqw 6.4cqw;display:grid;place-items:center}
 .art:before{content:"";position:absolute;width:82%;height:13%;bottom:-4.5%;background:radial-gradient(ellipse closest-side,#09031191 0%,#09031165 48%,#09031100 100%)}
-.art img{position:absolute;width:100%;height:100%;object-fit:contain;scale:.9}
-.potion .art img{height:91%}
+canvas[data-art],img[data-art][src^="art/v4/"]{display:block;image-rendering:pixelated;--tone:contrast(1.15) brightness(1.15);filter:var(--tone)}
+.art [data-art]{position:absolute;width:100%;height:100%;object-fit:contain;scale:.9}
+.potion .art [data-art]{height:91%}
 .name,.kind{left:.86cqw;right:.86cqw;display:flex;justify-content:center;align-items:center}
 .name{bottom:2.8cqw;height:2.95cqw;background:#0d081aab;border-top:.13cqw solid var(--low);padding:.16cqw .28cqw 0;font-size:1.44cqw;line-height:1.06;text-wrap:balance}
 .name.long{font-size:1.24cqw}
@@ -145,7 +146,8 @@ button:enabled:active{translate:0 2px}
 #avoid{display:flex;gap:.75cqw;align-items:center;background:linear-gradient(#67449a,#442667);padding:.82cqw 1.42cqw .95cqw;color:#fff2db;border-color:#c09aef}
 #avoid svg{color:#ffe59a;width:1.31cqw}
 #hint{position:absolute;top:43.45cqw;width:100%;text-align:center;color:#ffe9b7;font-size:1.2cqw}
-#developer{position:absolute;right:2.25cqw;top:14cqw;padding:.75cqw 1cqw;width:12cqw;font-size:max(10px,1.12cqw);color:var(--dim);text-align:left}
+#developer{position:absolute;right:2.25cqw;top:10cqw;padding:.75cqw 1cqw;width:12cqw;font-size:max(10px,1.12cqw);color:var(--dim);text-align:left}
+#sprite-size{display:block;width:100%;margin:.55cqw 0 0;cursor:pointer;accent-color:var(--gold)}
 #developer button{width:100%;min-height:24px;padding:.6cqw 0 .76cqw;margin-top:.75cqw;color:var(--gold)}
 #prompt #developer{position:fixed;top:50%;translate:0 -50%;max-height:94dvh;overflow:auto}
 #prompt:has(#developer:not([hidden])){animation:none}
@@ -157,7 +159,7 @@ button:enabled:active{translate:0 2px}
 .label{font-size:1.08cqw;text-transform:uppercase;color:#beaadd;letter-spacing:.09cqw}
 #slot{width:4.58cqw;height:4.58cqw;background:#100b1d;display:grid;place-items:center;border:.16cqw solid #604b81;position:relative;border-radius:.23cqw}
 #slot svg{width:2.7cqw;color:#706188}
-#slot img{width:85%;height:85%;object-fit:contain;position:absolute}
+#slot [data-art]{width:85%;height:85%;object-fit:contain;position:absolute}
 #slot span{position:absolute;bottom:0;right:0;background:#183565;padding:.14cqw .32cqw;font-size:1.18cqw}
 .equipped{width:16.9cqw}
 #weapon,#kills{font-size:1.28cqw;margin-top:.62cqw;line-height:1.2}
@@ -175,7 +177,7 @@ dialog::backdrop{background:#080319c7}
 [data-room="fallen"] ~ #prompt{--gold:#ff957b}
 h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
 #message{line-height:1.5}
-#message img{height:120px;margin:0 auto 15px}
+#message [data-art]{height:120px;margin:0 auto 15px}
 #options{margin-top:22px;flex-direction:column;gap:13px}
 #options button{padding:12px;width:100%;font-size:18px}
 #options button:first-child{color:#ffdb8b}

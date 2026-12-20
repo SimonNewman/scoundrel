@@ -191,7 +191,8 @@ const effects = (() => {
     const ghost = effectAt(button, 'ghost '+button.classList[1])
     ghost.style.width = button.offsetWidth+'px'
     ghost.style.height = button.offsetHeight+'px'
-    ghost.append(button.firstElementChild.cloneNode(true))
+    // Move the departing surface because cloning a canvas loses its pixels.
+    ghost.append(button.firstElementChild)
     const end = destination ? delta(button,destination)+' rotate(-10deg) scale(.18)' : 'rotate(9deg) scale(.72)'
     transient(ghost, [
       {transform:'none'},

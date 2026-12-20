@@ -97,6 +97,15 @@
         <button id="room-down" aria-label="Move background down">↓</button>
       </div>
       <button id="next-room" title="Preview the next background without playing cards">Next room</button>
+      <button id="art-version" title="Cycle card art through original (V1), full resolution (V2), adjustable pixels (V3) and 100px sprites (V4)"></button>
+      <div id="sprite-controls" role="group" aria-label="V3 sprite resolution" title="Longest side of each V3 sprite in pixels">
+        <div class="adjust">
+          <button id="sprite-smaller" aria-label="Decrease resolution by one pixel">−</button>
+          <output id="sprite-pixels" for="sprite-size"></output>
+          <button id="sprite-larger" aria-label="Increase resolution by one pixel">+</button>
+        </div>
+        <input id="sprite-size" type="range" min="16" max="256" value="64" aria-label="Longest side in pixels">
+      </div>
       <div class="endings">
         <button id="win" title="Show a win with your current health">Win</button>
         <button id="death" title="Preview death in the current room">Death</button>

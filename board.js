@@ -39,8 +39,12 @@ let roomsAvoided = 0
 let saved = {}
 // Storage throws when the browser blocks it. Play on with the defaults.
 try { saved = JSON.parse(localStorage.getItem('scoundrel')) ?? {} } catch {}
+let artVersion = [1,2,3,4].includes(saved.artVersion) ? saved.artVersion : 4
+const spriteSize = $('sprite-size')
+if (Number.isInteger(saved.spriteSize)) spriteSize.value = saved.spriteSize
 function saveSettings() {
-  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, showDeveloper:!developer.hidden}
+  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, artVersion,
+    spriteSize:spriteSize.valueAsNumber, showDeveloper:!developer.hidden}
   try { localStorage.setItem('scoundrel', JSON.stringify(settings)) } catch {}
 }
 let muted = saved.muted ?? false
@@ -175,13 +179,41 @@ function choose(card) {
     ['Use weapon  /  '+Scoundrel.damage(game,card,true)+' damage', () => play(card, true)] :
     ['Weapon limit: '+game.slain.at(-1).value, false])
   choices.push(['Bare hands  /  '+card.value+' damage', () => play(card)], ['Cancel'])
-  modal(card.name, '<img src="'+cardImage(card)+'" alt="">Strength '+card.value+'  /  '+game.health+' HP left', choices)
+  modal(card.name, 'Strength '+card.value+'  /  '+game.health+' HP left', choices)
+  $('message').prepend(cardArt(card))
 }
 
-function cardImage(card) {
+function cardArt(card) {
+  const folder = artVersion === 4 ? 'art/v4' : artVersion === 1 ? 'art' : 'art/v2'
   const number = String(card.art).padStart(2, '0')
   const name = card.name.toLowerCase().replaceAll("'", '').replaceAll(' ', '-')
-  return `art/${card.type}s/${number}-${name}.png`
+  const image = new Image()
+  image.alt = ''
+  image.src = `${folder}/${card.type}s/${number}-${name}.png`
+  if (artVersion !== 3) {
+    image.dataset.art = card.art
+    return image
+  }
+  const canvas = document.createElement('canvas')
+  canvas.dataset.art = card.art
+  canvas.setAttribute('aria-hidden','true')
+  canvas.append(image)
+  // Draw cached artwork immediately when opening combat or equipping a weapon.
+  if (image.naturalWidth) drawSprite(canvas, image)
+  else image.onload = () => drawSprite(canvas, image)
+  return canvas
+}
+
+// V3 renders the full-resolution artwork on an adjustable pixel grid.
+function drawSprite(canvas, image) {
+  const scale = spriteSize.valueAsNumber / Math.max(image.naturalWidth, image.naturalHeight)
+  canvas.width = Math.round(image.naturalWidth * scale)
+  canvas.height = Math.round(image.naturalHeight * scale)
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  ctx.imageSmoothingEnabled = false
+  ctx.globalAlpha = .5
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
 }
 
 function addCard(card, slot) {
@@ -194,8 +226,9 @@ function addCard(card, slot) {
   const maxValue = card.type === 'monster' ? 14 : 10
   button.onpointermove = effects.tilt
   button.innerHTML = '<span class="surface"><span class="drift"><span class="glow"></span><span class="face"></span><span class="value">'+card.value+
-    '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"><img src="'+cardImage(card)+'" alt=""></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
+    '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
     '</span><span class="kind">'+card.type+'</span></span></span>'
+  button.querySelector('.art').append(cardArt(card))
   button.firstElementChild.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
   button.onmouseenter = button.onfocus = () => $('hint').textContent = preview(card)
   button.onmouseleave = button.onblur = () => $('hint').textContent = ''
@@ -236,7 +269,8 @@ function render() {
   $('avoid').title = g.taken ? 'Already exploring this room' : g.avoided ? 'Cannot avoid two rooms in a row' :
     g.room.length < 4 ? 'Final room' : 'Move these cards to the bottom of the dungeon'
   $('weapon').textContent = g.weapon?.name ?? 'Bare hands'
-  $('slot').innerHTML = g.weapon ? '<img src="'+cardImage(g.weapon)+'" alt=""><span>'+g.weapon.value+'</span>' : icon('weapon')
+  $('slot').innerHTML = g.weapon ? '<span>'+g.weapon.value+'</span>' : icon('weapon')
+  if (g.weapon) $('slot').prepend(cardArt(g.weapon))
   $('kills').innerHTML = g.slain.length ? g.slain.map(c => '<span title="'+c.name+'">'+c.value+'</span>').join(' / ')+
     '<br><b>Limit: '+g.slain.at(-1).value+' or less</b>' : (g.weapon ? 'Any strength' : 'None yet')
   for (const node of [...$('room').children]) {
@@ -254,6 +288,34 @@ function render() {
 let roomZoom = saved.roomZoom ?? 121
 let roomOffset = saved.roomOffset ?? 3
 developer.hidden = !saved.showDeveloper
+function showArtVersion() {
+  $('art-version').textContent = 'Card art V'+artVersion
+  $('sprite-controls').hidden = artVersion !== 3
+}
+showArtVersion()
+$('art-version').onclick = () => {
+  artVersion = artVersion % 4 + 1
+  showArtVersion()
+  for (const image of document.querySelectorAll('[data-art]')) {
+    image.replaceWith(cardArt(Scoundrel.cards[image.dataset.art]))
+  }
+  saveSettings()
+}
+function adjustSpriteSize(step) {
+  spriteSize.value = spriteSize.valueAsNumber + step
+  $('sprite-pixels').value = spriteSize.value+'px'
+  $('sprite-smaller').disabled = spriteSize.value === spriteSize.min
+  $('sprite-larger').disabled = spriteSize.value === spriteSize.max
+  for (const canvas of document.querySelectorAll('canvas[data-art]')) {
+    const image = canvas.firstElementChild
+    if (image.naturalWidth) drawSprite(canvas, image)
+  }
+  saveSettings()
+}
+spriteSize.oninput = () => adjustSpriteSize(0)
+$('sprite-smaller').onclick = () => adjustSpriteSize(-1)
+$('sprite-larger').onclick = () => adjustSpriteSize(1)
+adjustSpriteSize(0)
 function adjustRoom(step, shift = 0) {
   roomZoom = Math.max(100, roomZoom + step)
   const limit = (roomZoom - 100) / 2
