@@ -24,6 +24,7 @@ const paths = {
   soundOff: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
   music: 'M5 1h9v11h-1v1h-1v1H9v-1H8v-3h1V9h3V5H7v8H6v1H5v1H2v-1H1v-3h1v-1h3Z',
   musicOff: 'M5 2h4v3H7v8H6v1H2v-1H1v-3h1V9h3ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
+  menu: 'M1 2h14v2H1ZM1 7h14v2H1ZM1 12h14v2H1Z',
   stats: 'M1 9h3v6H1ZM6 5h4v10H6ZM12 1h3v14h-3Z',
   crown: 'M0 3h2v2h2v2h1V5h1V3h1V1h2v2h1v2h1v2h1V5h2V3h2v5h-1v3H1V8H0ZM2 12h12v2H2Z',
   help: 'M1 2h5v1h1v1h2V3h1V2h5v1h1v11h-6v1H6v-1H0V3h1ZM2 4v8h4v1h1V6H6V5H5V4ZM14 4h-3v1h-1v1H9v7h1v-1h4Z',
@@ -134,7 +135,8 @@ dialog.oncancel = event => {
 
 const runStats = createRunStats()
 const statsDialog = $('statistics')
-$('stats').innerHTML = icon('stats')+'<span>Stats</span>'
+const menuTools = $('menu-tools')
+for (const key of ['stats','help']) $(key).insertAdjacentHTML('afterbegin',icon(key))
 $('stats').onclick = showStats
 $('close-stats').onclick = () => statsDialog.close()
 
@@ -482,7 +484,7 @@ function previewResult(won) {
   })
 }
 document.addEventListener('keydown', event => {
-  if (statsDialog.open || event.target.matches('input[type=text]')) return
+  if (statsDialog.open || $('info').open || event.target.matches('input[type=text]')) return
   if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   developer.hidden = !developer.hidden
   saveSettings()
@@ -499,17 +501,21 @@ $('avoid').onclick = () => {
   render()
   if (document.activeElement === document.body) $('room').querySelector('.card').focus()
 }
-for (const key of ['help','restart']) $(key).innerHTML = icon(key)
-const fullscreen = $('fullscreen')
+$('restart').innerHTML = icon('menu')
+const fullscreenButtons = document.querySelectorAll('.fullscreen')
 function updateFullscreen() {
   const active = document.fullscreenElement
-  fullscreen.innerHTML = icon(active ? 'shrink' : 'expand')
-  fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen'
-  fullscreen.setAttribute('aria-label',fullscreen.title)
+  for (const button of fullscreenButtons) {
+    button.innerHTML = icon(active ? 'shrink' : 'expand')
+    button.title = active ? 'Exit fullscreen' : 'Enter fullscreen'
+    button.setAttribute('aria-label',button.title)
+    if (button.id === 'menu-fullscreen') button.append(active ? 'Exit fullscreen' : 'Fullscreen')
+  }
 }
 document.addEventListener('fullscreenchange',updateFullscreen)
 updateFullscreen()
-fullscreen.onclick = async () => {
+for (const button of fullscreenButtons) button.onclick = toggleFullscreen
+async function toggleFullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
     else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen({navigationUI:'hide'})
@@ -518,11 +524,18 @@ fullscreen.onclick = async () => {
     showFullscreenHelp()
   }
 }
+// Open above the menu so returning leaves the pending seed and run intact.
+function showInfo(title, message) {
+  $('info-title').textContent = title
+  $('info-message').innerHTML = message
+  $('info').showModal()
+  $('info-message').scrollTop = 0
+}
 function showFullscreenHelp() {
   const message = matchMedia('(pointer:coarse)').matches
     ? 'Choose <b>Add to Home Screen</b> in your browser menu, then launch the game from its icon.<br><br>On iPhone, use <b>Share</b> in Safari and turn on <b>Open as Web App</b> when adding it.'
     : 'This page cannot switch to fullscreen. Try the fullscreen option in your browser menu.'
-  modal('Fullscreen',message,[['Got it']])
+  showInfo('Fullscreen',message)
 }
 function showMuted(key, off, label) {
   $(key).innerHTML = icon(off ? key+'Off' : key)
@@ -545,7 +558,8 @@ function restartDialog(seed) {
   const actions = [['Keep playing']]
   if (game.seed) actions.push(['Replay seed', () => reset(game.seed)])
   actions.push(['New game'])
-  modal('Restart game?', 'Your current run will be lost.', actions)
+  modal('New game', 'Starting over will end your current run.', actions)
+  $('options').after(menuTools)
   showSeed()
   const field = document.createElement('label')
   field.className = 'seed-field'
@@ -568,9 +582,9 @@ function restartDialog(seed) {
     reset(seed)
   }
 }
-$('help').onclick = () => modal('How to play',
+$('help').onclick = () => showInfo('How to play',
   `<div class="rules">
-    <p><b>Seed.</b> Enter a seed to play the same deck again, or leave it blank for a random deal. Open Restart to see and share your seed.</p>
+    <p><b>Seed.</b> Enter a seed to play the same deck again, or leave it blank for a random deal. Open the new game menu to see and share your seed.</p>
     <p><b>Explore.</b> Choose three of the four cards in any order. The fourth stays for the next room. Clear the last two cards to escape.</p>
     <p><b>Avoid.</b> Before choosing, you may send all four cards to the bottom of the deck. You cannot avoid twice in a row.</p>
     <p><b>Monsters.</b> Lose their strength in HP, or use a weapon to reduce damage by its power, down to zero.</p>
@@ -578,7 +592,7 @@ $('help').onclick = () => modal('How to play',
     <p><b>Potions.</b> Only the first per room heals, up to 20 HP. Extra potions are discarded.</p>
     <p><b>Score.</b> Keep your remaining HP. Finish at 20 with a potion to add its value. On death, subtract all remaining monsters from your final HP.</p>
     <a href="Scoundrel.pdf" target="_blank" rel="noopener">Original rules by Zach Gage and Kurt Bieg</a>
-  </div>`, [['Back to game']])
+  </div>`)
 seedInput.oninput = () => seedInput.setCustomValidity('')
 seedInput.onkeydown = event => { if (event.key === 'Enter') $('start').click() }
 $('start').onclick = async () => {

@@ -54,10 +54,8 @@
       <nav aria-label="Game controls">
         <button id="sound" aria-label="Mute sound effects" title="Mute sound effects"></button>
         <button id="music" aria-label="Mute music" title="Mute music"></button>
-        <button id="stats" aria-label="Stats" aria-haspopup="dialog" title="Stats"></button>
-        <button id="help" aria-label="How to play" title="How to play"></button>
-        <button id="restart" aria-label="Restart game" title="Restart game"></button>
-        <button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen"></button>
+        <button id="restart" aria-label="New game menu" aria-haspopup="dialog" title="New game menu"></button>
+        <button id="fullscreen" class="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen"></button>
       </nav>
     </header>
     <div id="start-menu">
@@ -66,6 +64,11 @@
         <input id="seed" type="text" maxlength="24" placeholder="Random" autocomplete="off"
           spellcheck="false" autocapitalize="characters" enterkeyhint="go">
       </label>
+      <div id="menu-tools">
+        <button id="stats" aria-haspopup="dialog">Stats</button>
+        <button id="help" aria-haspopup="dialog">Rules</button>
+        <button id="menu-fullscreen" class="fullscreen">Fullscreen</button>
+      </div>
     </div>
     <section class="progress" aria-label="Dungeon progress">
       <div>Room <span id="turn"></span> <span class="dim">/ 15</span></div>
@@ -126,6 +129,11 @@
     <h2 id="heading"></h2>
     <div id="message"></div>
     <div id="options"></div>
+  </dialog>
+  <dialog id="info" aria-labelledby="info-title">
+    <h2 id="info-title"></h2>
+    <div id="info-message"></div>
+    <form method="dialog"><button autofocus>Back</button></form>
   </dialog>
   <dialog id="statistics" aria-labelledby="stats-title">
     <div class="stats-heading">

@@ -38,19 +38,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .meter{width:16cqw;height:1.5cqw}
   nav button{width:max(44px,4.4cqw);height:max(44px,4.4cqw);border-radius:5px}
   nav svg{width:max(21px,2.4cqw)}
-  @container (width < 960px){
+  #menu-tools{font-size:15px}
+  @container (height < 440px){
+    #start-menu{top:61%;grid-template-columns:auto auto;gap:2cqh 20px;align-items:center}
+    #start-menu .seed-field input{width:min(20ch,36cqw)}
+    #menu-tools{grid-column:1 / -1}
+  }
+  @container (width < 780px){
     nav{gap:5px}
-    body:not(.intro) h1{width:22cqw}
-    #track{width:16cqw}
-  }
-  @container (740px <= width < 960px){
-    /* Keep the title centred when a phone cutout narrows the board. */
-    body:not(.intro) #stats{position:absolute;left:25cqw}
     body:not(.intro) h1{width:26cqw}
-  }
-  @container (width < 740px){
-    body:not(.intro) h1{left:43%}
-    .progress{width:84%}
+    #track{width:16cqw}
   }
   .progress{top:calc(var(--top) * .68);font-size:clamp(11px,1.6cqw,19px)}
   #track i{height:1cqw}
@@ -78,16 +75,12 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .slain{padding-left:1cqw}
   #weapon,#kills{font-size:clamp(11px,1.55cqw,19px)}
   #kills{max-height:2.4em}
-  @container (width < 710px){
-    body:not(.intro) h1{left:37%;width:20cqw}
-    .progress{width:74%}
+  @container (width < 620px){
+    body:not(.intro) h1{width:23cqw}
+    .progress{width:92%}
     #track{width:15cqw}
     #choice{font-size:11px;white-space:nowrap}
     .name.long{font-size:10px}
-  }
-  @container (width < 620px){
-    body:not(.intro) h1{left:35%;width:18cqw}
-    .progress{width:62%}
   }
   @container (width < 550px){
     body:not(.intro) h1,#choice i{display:none}
@@ -107,11 +100,17 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #prompt[open]:has(#message [data-art]){display:grid;grid-template-columns:44% 1fr;column-gap:14px;align-items:center}
   #prompt:has(#message [data-art]) #options{grid-area:1 / 2 / 3;margin:0}
   #message [data-art]{height:min(28dvh,120px);margin-bottom:6px}
-  .rules{max-height:calc(100dvh - 155px);overflow:auto;padding:0 6px}
+  #prompt #menu-tools{margin-top:10px;padding-top:2px;font-size:14px}
+  #info-message{max-height:calc(100dvh - 155px)}
+  .rules{padding:0 6px}
   .rules p:first-child{margin-top:0}
   .ending ~ #prompt{margin-bottom:max(4dvh,env(safe-area-inset-bottom));width:min(420px,80vw)}
   .ending ~ #prompt:has(button:only-child){width:clamp(234px,42vw,420px);padding:10px}
   @media (max-height:360px){
+    #prompt:has(#next-seed){padding:8px 16px}
+    #prompt:has(#next-seed) h2{margin-bottom:4px}
+    #prompt:has(#next-seed) #options,#prompt #menu-tools{margin-top:6px}
+    #prompt:has(#next-seed) #message{line-height:1.2}
     [data-room="fallen"] ~ #prompt{padding:10px}
     [data-room="fallen"] ~ #prompt h2{margin-bottom:4px}
     [data-room="fallen"] ~ #prompt #message{line-height:1.2}

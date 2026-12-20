@@ -4,13 +4,13 @@ const assert = require('node:assert/strict')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 
-async function checkFullscreen(page) {
-  const toggle = page.locator('#fullscreen')
+async function checkFullscreen(page, selector = '#fullscreen') {
+  const toggle = page.locator(selector)
   await toggle.click()
-  await page.getByRole('button',{name:'Exit fullscreen'}).waitFor()
+  await page.waitForFunction(id => document.querySelector(id).title === 'Exit fullscreen',selector)
   assert.equal(await page.evaluate(()=>document.fullscreenElement===document.documentElement),true)
   await toggle.click()
-  await page.getByRole('button',{name:'Enter fullscreen'}).waitFor()
+  await page.waitForFunction(id => document.querySelector(id).title === 'Enter fullscreen',selector)
   assert.equal(await page.evaluate(()=>!!document.fullscreenElement),false)
 }
 
@@ -23,8 +23,13 @@ async function mobile(browser) {
   await page.setViewportSize({width:844,height:390})
   await page.waitForSelector('#rotate',{state:'hidden'})
   await snap('intro')
-  await checkFullscreen(page)
+  await checkFullscreen(page,'#menu-fullscreen')
+  await page.tap('#help')
+  assert.equal(await page.textContent('#info-title'),'How to play')
+  await page.tap('#info button')
   await page.tap('#start')
+  assert.deepEqual(await page.locator('header button:visible').evaluateAll(nodes=>nodes.map(b=>b.id)),
+    ['sound','music','restart','fullscreen'])
   await page.evaluate(async () => {
     // Discard any matching nodes from the random opening before staging the test hand.
     $('room').replaceChildren()
@@ -125,9 +130,11 @@ async function mobile(browser) {
   assert.equal(await page.textContent('#hp'),'19')
   await page.tap('#card38')
   assert.equal(await page.textContent('#turn'),'2')
+  await page.tap('#restart')
   await page.tap('#help')
   await snap('rules')
-  await page.tap('#options button')
+  await page.tap('#info button')
+  await page.getByRole('button',{name:'Keep playing'}).tap()
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.tap('#avoid')
   assert.equal(await page.isDisabled('#avoid'),true)
@@ -135,8 +142,8 @@ async function mobile(browser) {
   await snap('next')
   await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}))
   await page.tap('#fullscreen')
-  assert.match(await page.textContent('#message'),/Add to Home Screen/)
-  await page.tap('#options button')
+  assert.match(await page.textContent('#info-message'),/Add to Home Screen/)
+  await page.tap('#info button')
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.evaluate(() => {
     game = Scoundrel.start(Scoundrel.cards)
@@ -167,6 +174,10 @@ async function seededGame(browser) {
   const deck = () => page.evaluate(() => [...game.room,...game.deck].map(c => c.art))
   const button = name => page.getByRole('button',{name,exact:true})
   await page.goto(url)
+  for (const id of ['#stats','#help','#menu-fullscreen']) {
+    const box = await page.locator('#start-menu '+id).boundingBox()
+    assert.ok(box.height >= 44 && box.y+box.height <= 280)
+  }
   await page.fill('#seed','bad seed')
   await page.click('#start')
   assert.equal(await page.isVisible('#start'),true)
@@ -189,6 +200,12 @@ async function seededGame(browser) {
   assert.deepEqual(await deck(),original)
   await page.click('#restart')
   await page.fill('#next-seed','SEED11')
+  await page.click('#help')
+  await page.keyboard.press('Escape')
+  await page.click('#stats')
+  await page.click('#close-stats')
+  await checkFullscreen(page,'#menu-fullscreen')
+  assert.equal(await page.inputValue('#next-seed'),'SEED11')
   await button('Play seed').click()
   const other = await deck()
   assert.notDeepEqual(other,original)
@@ -228,9 +245,11 @@ async function runStatistics(browser) {
   await page.getByRole('button',{name:'Back to game'}).click()
   await page.click('#restart')
   await page.getByRole('button',{name:'Replay seed'}).click()
+  await page.click('#restart')
   await page.click('#stats')
   assert.equal(await page.textContent('#run-count'),'0')
   await page.click('#close-stats')
+  await page.getByRole('button',{name:'Keep playing'}).click()
 
   // Advance a real winning deal and finish through the board's play handler.
   const score = await page.evaluate(() => {
@@ -271,6 +290,7 @@ async function runStatistics(browser) {
   await page.waitForSelector('.card')
   await page.click('#avoid')
   const room = await page.evaluate(()=>game.room.map(c=>c.art))
+  await page.click('#restart')
   await page.click('#stats')
   await page.locator('#history button').first().click()
   assert.equal(await page.inputValue('#next-seed'),'DUNGEON-42')
@@ -514,9 +534,9 @@ async function test() {
     assert.equal(await page.getAttribute('#track','aria-valuenow'),'1')
     assert.equal(await page.textContent('#turn'),'2')
     assert.equal(await page.isDisabled('#avoid'),true)
+    await page.click('#restart')
     await page.click('#help')
     await page.keyboard.press('Escape')
-    await page.click('#restart')
     await page.click('#options button:last-child')
     assert.equal(await page.textContent('#turn'),'1')
     assert.equal(await scene(),'dungeon')
@@ -767,7 +787,8 @@ async function test() {
     const back = '#options button:last-child'
     for (const [selector, ...types] of [
       ['#sound'], ['#sound','button'], ['#music','button'], ['#music','button'],
-      ['#help','button'], [back,'button'], ['#win','win'], [back,'deal'],
+      ['#restart','button'], ['#help','button'], ['#info button','button'],
+      ['#options button:first-child','button'], ['#win','win'], [back,'deal'],
       ['#card0','card'], [back,'button'], ['#avoid','avoid','deal'],
       ['#room .monster','card'], ['#options button:first-child','punch'],
       ['#restart','button'], [back,'deal'], ['h1 img']
@@ -807,9 +828,11 @@ async function test() {
     await page.click('#start')
     await page.waitForSelector('.card')
     assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',false])
+    await page.click('#restart')
     await page.click('#stats')
     assert.match(await page.textContent('#stats-note'),/Storage unavailable/)
     await page.click('#close-stats')
+    await page.getByRole('button',{name:'Keep playing'}).click()
     // Let the opening deal and button clips finish before testing muted playback.
     await silence()
     await page.click('#sound')
