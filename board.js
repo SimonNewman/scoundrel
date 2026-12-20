@@ -34,6 +34,8 @@ const paths = {
 function icon(name) {
   return '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="'+paths[name]+'"/></svg>'
 }
+const seedInput = $('seed')
+seedInput.value = new URLSearchParams(location.search).get('seed') ?? ''
 let game = Scoundrel.start()
 let roomsAvoided = 0
 let saved = {}
@@ -128,11 +130,55 @@ dialog.oncancel = event => {
   if (game.score !== null) event.preventDefault()
 }
 
-function reset() {
+function seedUrl() {
+  const url = new URL(location.href)
+  url.searchParams.set('seed', game.seed)
+  return url.href
+}
+
+function updateSeedUrl() {
+  if (/^https?:$/.test(location.protocol)) history.replaceState(history.state, '', seedUrl())
+}
+
+// The seed stays selectable even without clipboard permission.
+function showSeed() {
+  if (!game.seed) return
+  const info = document.createElement('div')
+  info.className = 'seed-info'
+  const code = document.createElement('span')
+  code.textContent = game.seed
+  info.append('Seed ', code)
+  if (navigator.clipboard?.writeText) {
+    const copy = document.createElement('button')
+    const link = /^https?:$/.test(location.protocol)
+    copy.textContent = link ? 'Copy link' : 'Copy seed'
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(link ? seedUrl() : game.seed)
+        copy.textContent = 'Copied!'
+      } catch {
+        getSelection().selectAllChildren(code)
+        copy.textContent = 'Copy manually'
+      }
+    }
+    info.append(copy)
+  }
+  $('message').append(info)
+}
+
+function readSeed(input) {
+  const seed = Scoundrel.normalizeSeed(input.value)
+  input.setCustomValidity(seed !== null ? '' :
+    'Use up to 24 letters, numbers, hyphens or underscores.')
+  return input.reportValidity() ? seed : null
+}
+
+function reset(seed) {
   previewRun = null
   document.body.classList.remove('intro')
   effects.clear()
-  game = Scoundrel.start()
+  game = Scoundrel.start(seed)
+  updateSeedUrl()
   roomsAvoided = 0
   $('room').replaceChildren()
   render()
@@ -150,9 +196,11 @@ function showResult(resume) {
   const won = game.health > 0
   if (won) playClip('win')
   const actions = [['Play again', reset]]
+  if (game.seed && !resume) actions.push(['Replay seed', () => reset(game.seed)])
   if (resume) actions.push(['Back to game', resume])
   modal(won ? 'Dungeon cleared!' : 'You have fallen',
     'Room '+game.turn+' / '+Scoundrel.rooms+'<br>Final score: '+game.score, actions)
+  if (!resume) showSeed()
 }
 
 function play(card, armed) {
@@ -360,6 +408,7 @@ function previewResult(won) {
   })
 }
 document.addEventListener('keydown', event => {
+  if (event.target.matches('input[type=text]')) return
   if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   developer.hidden = !developer.hidden
   saveSettings()
@@ -417,9 +466,35 @@ $('music').onclick = () => {
   music.muted = !music.muted
   showMuted('music', music.muted, 'music')
 }
-$('restart').onclick = () => modal('Restart game?', 'Your current run will be lost.', [['Keep playing'],['Restart',reset]])
+$('restart').onclick = () => {
+  const actions = [['Keep playing']]
+  if (game.seed) actions.push(['Replay seed', () => reset(game.seed)])
+  actions.push(['New game'])
+  modal('Restart game?', 'Your current run will be lost.', actions)
+  showSeed()
+  const field = document.createElement('label')
+  field.className = 'seed-field'
+  const input = seedInput.cloneNode()
+  field.append('New seed', input)
+  input.id = 'next-seed'
+  input.value = ''
+  $('message').append(field)
+  const play = $('options').lastElementChild
+  input.oninput = () => {
+    input.setCustomValidity('')
+    play.textContent = input.value.trim() ? 'Play seed' : 'New game'
+  }
+  input.onkeydown = event => { if (event.key === 'Enter') play.click() }
+  play.onclick = () => {
+    const seed = readSeed(input)
+    if (seed === null) return
+    dialog.close()
+    reset(seed)
+  }
+}
 $('help').onclick = () => modal('How to play',
   `<div class="rules">
+    <p><b>Seed.</b> Enter a seed to play the same deck again, or leave it blank for a random deal. Open Restart to see and share your seed.</p>
     <p><b>Explore.</b> Choose three of the four cards in any order. The fourth stays for the next room. Clear the last two cards to escape.</p>
     <p><b>Avoid.</b> Before choosing, you may send all four cards to the bottom of the deck. You cannot avoid twice in a row.</p>
     <p><b>Monsters.</b> Lose their strength in HP, or use a weapon to reduce damage by its power, down to zero.</p>
@@ -428,7 +503,13 @@ $('help').onclick = () => modal('How to play',
     <p><b>Score.</b> Keep your remaining HP. Finish at 20 with a potion to add its value. On death, subtract all remaining monsters from your final HP.</p>
     <a href="Scoundrel.pdf" target="_blank" rel="noopener">Original rules by Zach Gage and Kurt Bieg</a>
   </div>`, [['Back to game']])
+seedInput.oninput = () => seedInput.setCustomValidity('')
+seedInput.onkeydown = event => { if (event.key === 'Enter') $('start').click() }
 $('start').onclick = async () => {
+  const seed = readSeed(seedInput)
+  if (seed === null) return
+  if (seed) game = Scoundrel.start(seed)
+  updateSeedUrl()
   const keyboard = $('start').matches(':focus-visible')
   document.body.className = 'entering'
   await effects.approach()

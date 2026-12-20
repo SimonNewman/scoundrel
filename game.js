@@ -25,17 +25,45 @@ const Scoundrel = (() => {
   ]
   const rooms = Math.ceil(cards.length / 3)
 
-  function shuffle(items) {
+  function shuffle(items, random = Math.random) {
     items = items.slice()
     for (let i = items.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
+      const j = Math.floor(random() * (i + 1))
       ;[items[i], items[j]] = [items[j], items[i]]
     }
     return items
   }
 
-  function start(deck = winnableDeck()) {
+  // FNV-1a over the ASCII seed, then Mulberry32. Each deal owns its
+  // stream, including retries when a shuffle has no verified route.
+  function seedRandom(seed) {
+    let state = 2166136261
+    for (const char of seed) state = Math.imul(state ^ char.charCodeAt(0), 16777619)
+    return () => {
+      state = (state + 0x6D2B79F5) | 0
+      let n = Math.imul(state ^ state >>> 15, 1 | state)
+      n ^= n + Math.imul(n ^ n >>> 7, 61 | n)
+      return ((n ^ n >>> 14) >>> 0) / 4294967296
+    }
+  }
+
+  function normalizeSeed(value) {
+    const seed = String(value ?? '').trim()
+    return /^[a-zA-Z0-9_-]{0,24}$/.test(seed) ? seed.toUpperCase() : null
+  }
+
+  function start(source) {
+    // Explicit decks are used by the solver and by rule tests.
+    let deck = source
+    let seed = null
+    if (!Array.isArray(source)) {
+      seed = normalizeSeed(source)
+      if (seed === null) throw new RangeError('Invalid seed')
+      if (!seed) seed = Math.floor(Math.random() * 4294967296).toString(16).padStart(8, '0').toUpperCase()
+      deck = winnableDeck(seedRandom(seed))
+    }
     return {
+      seed,
       room: deck.slice(0, 4), deck: deck.slice(4), health: 20, weapon: null, slain: [],
       discard: [], turn: 1, taken: 0, avoided: false, drank: false, score: null
     }
@@ -173,9 +201,9 @@ const Scoundrel = (() => {
     return null
   }
 
-  function winnableDeck() {
+  function winnableDeck(random) {
     for (let i = 0; i < 12; i++) {
-      const deck = shuffle(cards)
+      const deck = shuffle(cards, random)
       if (winningRoute(deck)) return deck
     }
     // Bound startup even with a broken RNG. Equip the 10, heal between
@@ -187,6 +215,6 @@ const Scoundrel = (() => {
     ].map(i => cards[i])
   }
 
-  return { cards, rooms, shuffle, winningRoute, start, canAvoid, avoid, canStrike, damage, deathScore, take }
+  return { cards, rooms, shuffle, normalizeSeed, winningRoute, winnableDeck, start, canAvoid, avoid, canStrike, damage, deathScore, take }
 })()
 if (typeof module !== 'undefined') module.exports = Scoundrel

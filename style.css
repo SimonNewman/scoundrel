@@ -32,7 +32,7 @@ h1{position:absolute;width:35cqw;left:50%;translate:-50%;margin:0;filter:drop-sh
 #danger:before{content:"";position:absolute;inset:0;background:radial-gradient(transparent 50%,#93051fb8)}
 .intro h1{translate:-50% 23.4cqw;scale:1.8}
 main>:not(header),header>:not(h1){transition:opacity .3s}
-:is(.intro,.entering) main>:not(header,#start,#developer),.intro header>:not(h1,nav),.entering header>:not(h1){visibility:hidden;opacity:0}
+:is(.intro,.entering) main>:not(header,#start-menu,#developer),.intro header>:not(h1,nav),.entering header>:not(h1){visibility:hidden;opacity:0}
 .intro nav button:not(#fullscreen){display:none}
 @media (display-mode:standalone){
   #fullscreen{display:none}
@@ -40,8 +40,21 @@ main>:not(header),header>:not(h1){transition:opacity .3s}
 @media (display-mode:fullscreen){
   :root:not(:fullscreen) #fullscreen{display:none}
 }
-#start{position:absolute;top:37cqw;left:50%;translate:-50%;padding:1.2cqw 3cqw 1.4cqw;font-size:2cqw;color:#ffdb8b}
-body:not(.intro) #start{display:none}
+#start-menu{position:absolute;top:37cqw;left:50%;translate:-50%;display:grid;justify-items:center;gap:1.6cqw}
+#start{padding:1.2cqw 3cqw 1.4cqw;font-size:2cqw;color:#ffdb8b}
+body:not(.intro) #start-menu{display:none}
+.seed-field,.seed-info{display:flex;align-items:center;justify-content:center;gap:.65em;color:var(--dim);font-size:16px}
+#start-menu .seed-field{font-size:clamp(15px,1.25cqw,24px)}
+.seed-field input{width:12ch;min-width:0;padding:.55em .65em;background:#100921db;color:var(--cream);
+  border:2px solid #745b97;border-radius:5px;font:inherit;font-size:max(16px,1em);text-align:center;text-transform:uppercase}
+#start-menu input:focus,#start-menu input:not(:placeholder-shown){width:26ch}
+.seed-field input::placeholder{color:var(--dim);text-transform:none}
+.seed-field input:focus{outline:2px solid var(--gold);outline-offset:2px}
+#message .seed-field{margin-top:12px}
+#message .seed-field input{width:26ch}
+.seed-info{margin-top:6px;flex-wrap:wrap;gap:0 .7em}
+.seed-info span{user-select:all;overflow-wrap:anywhere;color:var(--cream)}
+.seed-info button{color:var(--gold);text-decoration:underline;text-underline-offset:3px;padding:5px 0}
 h1 img{width:100%}
 #health{gap:.8cqw;filter:drop-shadow(0 .15cqw .12cqw #0d071b)}
 #health svg{

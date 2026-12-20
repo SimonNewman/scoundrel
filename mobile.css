@@ -30,7 +30,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   main #developer{top:max(54px,19cqh);max-height:calc(100% - max(60px,20cqh));overflow:auto}
   h1{width:min(30cqw,69cqh)}
   .intro h1{translate:-50% 33cqh;scale:2.2}
-  #start{top:62%;font-size:clamp(17px,2.4cqw,26px);padding:10px 26px;min-height:46px}
+  #start-menu{top:62%;gap:2cqh}
+  #start{font-size:clamp(17px,2.4cqw,26px);padding:10px 26px;min-height:46px}
   #health svg{width:5cqw}
   .hp,.hp span{font-size:clamp(12px,1.8cqw,21px)}
   .hp strong{font-size:1.24em}
@@ -91,6 +92,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   h2{font-size:22px;margin-bottom:10px}
   #options{gap:10px;margin-top:14px}
   #options button{font-size:16px;min-height:44px;padding:8px}
+  #prompt:has(#next-seed) #options{flex-direction:row}
+  #prompt:has(#next-seed) #options button{font-size:clamp(13px,2.5vw,16px);padding:6px}
+  #prompt:has(#next-seed) .seed-field{margin-top:6px}
   #prompt[open]:has(#message [data-art]){display:grid;grid-template-columns:44% 1fr;column-gap:14px;align-items:center}
   #prompt:has(#message [data-art]) #options{grid-area:1 / 2 / 3;margin:0}
   #message [data-art]{height:min(28dvh,120px);margin-bottom:6px}

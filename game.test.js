@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { start, winningRoute, rooms, cards, canAvoid, avoid, canStrike, take } = require('./game')
+const { start, winningRoute, winnableDeck, rooms, cards, canAvoid, avoid, canStrike, take } = require('./game')
 const deal = (...ids) => start(ids.map(i => cards[i]))
 
 test('44 distinct cards with the original values', () => {
@@ -130,10 +130,9 @@ test('new games give varied full decks with legal winning routes', t => {
   assert.ok(deals.size > 1)
 })
 
-test('repeated losing shuffles fall back to a complete win with the final potion bonus', t => {
+test('repeated losing shuffles fall back to a complete win with the final potion bonus', () => {
   // Leave the deck in its original order, with all monsters first.
-  t.mock.method(Math, 'random', () => 0.999)
-  const g = start()
+  const g = start(winnableDeck(() => 0.999))
   assert.deepEqual(new Set([...g.room, ...g.deck]), new Set(cards))
   for (let i=0;i<42;i++) {
     assert.equal(g.turn,1+Math.floor(i/3))
@@ -155,4 +154,37 @@ test('ordinary victory has no bonus and blocked damage never heals', () => {
   take(g,g.room[0])
   take(g,g.room[0],true)
   assert.equal(g.score,18)
+})
+
+test('a generated seed replays the same 44 cards after the run has changed', () => {
+  const g = start()
+  const deck = [...g.room, ...g.deck]
+  assert.match(g.seed, /^[0-9A-F]{8}$/)
+  avoid(g)
+  take(g, g.room[0])
+  const replay = start(g.seed)
+  assert.deepEqual([...replay.room, ...replay.deck], deck)
+  assert.equal(replay.turn, 1)
+  assert.equal(replay.health, 20)
+  replayWin(replay)
+})
+
+test('seeded retries are reproducible and independent of ambient randomness', t => {
+  t.mock.method(Math, 'random', () => assert.fail('Unexpected ambient randomness'))
+  // SEED11 needs a second shuffle before the solver finds a win.
+  const g = start('  seed11 ')
+  assert.equal(g.seed, 'SEED11')
+  assert.deepEqual(g, start('SEED11'))
+  assert.deepEqual([...g.room,...g.deck].map(c => c.art), [
+    28,3,4,34,23,29,7,13,43,18,24,32,5,14,37,15,2,1,20,36,12,21,
+    30,42,33,16,35,26,22,25,38,9,41,11,10,6,27,31,0,40,17,8,19,39
+  ])
+  replayWin(g)
+})
+
+test('accept zero and short codes, reject invalid seeds', () => {
+  assert.deepEqual(start(0), start('0'))
+  assert.notDeepEqual(start('0').room, start('A_1-B').room)
+  assert.throws(() => start('bad seed'), RangeError)
+  assert.throws(() => start('X'.repeat(25)), RangeError)
 })

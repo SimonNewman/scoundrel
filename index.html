@@ -58,7 +58,13 @@
         <button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen"></button>
       </nav>
     </header>
-    <button id="start">New game</button>
+    <div id="start-menu">
+      <button id="start">New game</button>
+      <label class="seed-field">Seed
+        <input id="seed" type="text" maxlength="24" placeholder="Random" autocomplete="off"
+          spellcheck="false" autocapitalize="characters" enterkeyhint="go">
+      </label>
+    </div>
     <section class="progress" aria-label="Dungeon progress">
       <div>Room <span id="turn"></span> <span class="dim">/ 15</span></div>
       <div id="track" role="progressbar" aria-label="Rooms cleared" aria-valuemin="0" aria-valuemax="15"></div>

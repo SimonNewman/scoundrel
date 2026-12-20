@@ -156,9 +156,64 @@ async function mobile(browser) {
   await page.close()
 }
 
+async function seededGame(browser) {
+  const page = await browser.newPage({reducedMotion:'reduce',viewport:{width:740,height:280}})
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async value => { window.copied = value }}})
+  })
+  const url = pathToFileURL('index.html').href
+  const deck = () => page.evaluate(() => [...game.room,...game.deck].map(c => c.art))
+  const button = name => page.getByRole('button',{name,exact:true})
+  await page.goto(url)
+  await page.fill('#seed','bad seed')
+  await page.click('#start')
+  assert.equal(await page.isVisible('#start'),true)
+  await page.fill('#seed','')
+  await page.locator('#seed').pressSequentially('dungeon-42')
+  assert.equal(await page.isVisible('#developer'),false)
+  await page.press('#seed','Enter')
+  await page.waitForSelector('.card')
+  const original = await deck()
+  assert.equal(original.length,44)
+  await page.click('#avoid')
+  await page.click('#restart')
+  assert.equal(await page.textContent('.seed-info span'),'DUNGEON-42')
+  assert.ok(await page.locator('#prompt').evaluate(el => el.scrollHeight <= el.clientHeight))
+  await page.click('.seed-info button')
+  const copied = await page.evaluate(() => window.copied)
+  const shared = url.startsWith('file:') ? url+'?seed='+copied : copied
+  assert.equal(new URL(shared).searchParams.get('seed'),'DUNGEON-42')
+  await button('Replay seed').click()
+  assert.deepEqual(await deck(),original)
+  await page.click('#restart')
+  await page.fill('#next-seed','SEED11')
+  await button('Play seed').click()
+  const other = await deck()
+  assert.notDeepEqual(other,original)
+  await page.evaluate(() => {
+    game.health = 0
+    game.score = Scoundrel.deathScore(game)
+    render()
+    showResult()
+  })
+  assert.equal(await page.textContent('.seed-info span'),'SEED11')
+  await button('Replay seed').click()
+  assert.deepEqual(await deck(),other)
+  await page.goto(shared)
+  assert.equal(await page.inputValue('#seed'),'DUNGEON-42')
+  await page.click('#start')
+  await page.waitForSelector('.card')
+  assert.deepEqual(await deck(),original)
+  await page.click('#restart')
+  await button('New game').click()
+  assert.match(await page.evaluate(() => game.seed),/^[0-9A-F]{8}$/)
+  await page.close()
+}
+
 async function test() {
   const browser = await chromium.launch({executablePath: process.env.CHROME})
   try {
+    await seededGame(browser)
     await mobile(browser)
     const page = await browser.newPage({reducedMotion:'reduce'})
     const errors = []
