@@ -96,6 +96,22 @@ test('reject lethal rooms and find a win that requires avoiding the opening room
   assert.ok(moves[0].avoid)
 })
 
+test('find a full win missed by the original eight-route search', () => {
+  const g = deal(
+    3,38,2,13,11,42,4,33,19,32,15,35,5,28,10,40,36,41,27,7,0,29,
+    20,22,43,26,39,31,1,18,14,21,16,9,30,37,17,23,6,25,24,34,12,8
+  )
+  replayWin(g)
+})
+
+test('reject a deal that can survive 43 cards but cannot clear the last one', () => {
+  const deck = [
+    36,38,6,26,41,8,23,15,20,37,40,19,21,35,9,4,17,13,2,10,5,11,
+    24,22,16,42,25,7,28,30,14,3,18,43,27,34,33,0,29,12,39,31,1,32
+  ].map(i => cards[i])
+  assert.equal(winningRoute(deck), null)
+})
+
 test('new games give varied full decks with legal winning routes', t => {
   let seed = 123
   t.mock.method(Math, 'random', () => {

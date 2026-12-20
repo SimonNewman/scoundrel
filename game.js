@@ -98,53 +98,77 @@ const Scoundrel = (() => {
     return { ...g, room: g.room.slice(), deck: g.deck.slice(), slain: g.slain.slice(), discard: [] }
   }
 
-  // Estimate HP after the remaining fights. Value unused supplies and
-  // weapons that can still hit strong monsters. Only used to order the search.
-  function priority(g) {
-    let score = g.health + (g.weapon?.value ?? 0) * (g.slain.at(-1)?.value ?? 14) / 8
-    for (const c of [...g.room, ...g.deck]) {
-      if (c.type === 'monster') score -= c.value
-      else score += c.value * (c.type === 'weapon' ? 1.5 : 1)
-    }
-    return score
+  // With identical cards left, a healthier route with an equally usable
+  // weapon and potion allowance can play every move the weaker one can.
+  function dominates(a, b) {
+    return a.health >= b.health && (!a.drank || b.drank) &&
+      (a.weapon?.value ?? 0) >= (b.weapon?.value ?? 0) &&
+      (a.slain.at(-1)?.value ?? 14) >= (b.slain.at(-1)?.value ?? 14)
   }
 
-  // One step always consumes a card, optionally avoiding a room first.
-  function* successors(game) {
-    const choices = [game]
-    if (canAvoid(game)) {
-      const skipped = copyRun(game)
-      avoid(skipped)
-      choices.push(skipped)
-    }
-    for (const choice of choices) {
-      for (const card of choice.room) {
-        for (const armed of canStrike(choice, card) ? [true, false] : [false]) {
-          const g = copyRun(choice)
-          take(g, card, armed)
-          if (g.health > 0) yield { game: g, move: { avoid: choice !== game, card, armed } }
-        }
+  function expand(route, game, groups, weaponWeight) {
+    // At equal depth the room size is fixed. One character per card tracks
+    // room + deck order, including the rotation when avoiding a room.
+    const skipped = game !== route.game
+    const order = skipped ? route.order.slice(4) + route.order.slice(0, 4) : route.order
+    for (const card of game.room) {
+      for (const armed of canStrike(game, card) ? [true, false] : [false]) {
+        const g = copyRun(game)
+        take(g, card, armed)
+        if (g.health <= 0) continue
+        const move = { avoid: skipped, card, armed }
+        if (g.score !== null) return [...route.moves, move]
+
+        const key = order.replace(String.fromCharCode(card.art), '')
+        const group = groups.get(key) ?? []
+        if (group.some(other => dominates(other.game, g))) continue
+        const survivors = group.filter(other => !dominates(g, other.game))
+        // Track damage cleared minus supplies consumed. Health and the
+        // equipped weapon determine how much of that progress we can keep.
+        const balance = route.balance + (card.type === 'monster' ? card.value :
+          -card.value * (card.type === 'weapon' ? weaponWeight : 1))
+        const rank = balance + g.health + (g.weapon?.value ?? 0) * (g.slain.at(-1)?.value ?? 14) / 8
+        survivors.push({ game: g, moves: [...route.moves, move], order: key, balance, rank })
+        groups.set(key, survivors)
       }
     }
   }
 
-  // Beam search by cards taken. Missing a win just costs us a reshuffle.
-  function winningRoute(deck) {
-    let routes = [{ game: start(deck), moves: [] }]
+  function search(deck, width, weaponWeight) {
+    const order = String.fromCharCode(...deck.map(c => c.art))
+    let routes = [{ game: start(deck), moves: [], order, balance: 0 }]
+    let trimmed = false
     while (routes.length) {
-      const next = new Map()
-      for (const { game, moves } of routes) {
-        for (const { game: g, move } of successors(game)) {
-          if (g.score !== null) return [...moves, move]
-
-          // Same future choices at this depth: keep the healthiest run.
-          const key = [g.weapon?.value, g.slain.at(-1)?.value, g.drank, g.avoided,
-            ...g.room.map(c => c.art), '/', ...g.deck.map(c => c.art)].join(',')
-          if ((next.get(key)?.game.health ?? 0) >= g.health) continue
-          next.set(key, { game: g, moves: [...moves, move], rank: priority(g) })
+      const groups = new Map()
+      for (const route of routes) {
+        const win = expand(route, route.game, groups, weaponWeight)
+        if (win) return win
+        if (canAvoid(route.game)) {
+          const skipped = copyRun(route.game)
+          avoid(skipped)
+          const win = expand(route, skipped, groups, weaponWeight)
+          if (win) return win
         }
       }
-      routes = [...next.values()].sort((a, b) => b.rank - a.rank).slice(0, 8)
+      routes = []
+      for (const group of groups.values()) routes.push(...group)
+      routes.sort((a, b) => b.rank - a.rank)
+      if (routes.length > width) {
+        trimmed = true
+        routes.length = width
+      }
+    }
+    return trimmed ? undefined : null
+  }
+
+  // Widen the beam only if pruning could have hidden a win. Vary how
+  // strongly we favour saving weapons so retries explore different routes.
+  // A search that exhausts every option returns null and needs no retry.
+  function winningRoute(deck) {
+    const passes = [[4, 0.5], [12, 1.5], [32, 1], [64, 0.75], [96, 1.25]]
+    for (const [width, weight] of passes) {
+      const result = search(deck, width, weight)
+      if (result !== undefined) return result
     }
     return null
   }
