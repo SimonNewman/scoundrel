@@ -356,7 +356,7 @@ async function test() {
     const textures = await page.locator('.card .drift').evaluateAll(nodes => nodes.map(node =>
       getComputedStyle(node, '::before').backgroundImage))
     assert.equal(new Set(textures).size,3)
-    const shine = []
+    const shine = [], glowRadius = []
     for (const id of [0,30,43,25]) {
       const card = page.locator('#card'+id)
       await card.hover({position:{x:48,y:88}})
@@ -364,10 +364,20 @@ async function test() {
         await Promise.all(node.getAnimations().map(a => a.finished))
         return Number(getComputedStyle(node).opacity)
       }))
+      const glow = await card.locator('.glow').evaluate(async node => {
+        await Promise.all(node.getAnimations().map(a => a.finished))
+        const style = getComputedStyle(node)
+        return {opacity:style.opacity, radius:parseFloat(style.boxShadow.match(/[\d.]+px/g).at(-2))}
+      })
+      assert.equal(glow.opacity,'0.85')
+      glowRadius.push(glow.radius)
       if (id === 25) await page.screenshot({path:join(tmpdir(),'scoundrel-foil.png')})
       else if (id !== 0) await page.screenshot({path:join(tmpdir(),'scoundrel-'+id+'.png')})
     }
     assert.deepEqual(shine,[0,.5,1,1])
+    assert.ok(glowRadius[0] < glowRadius[1] && glowRadius[1] < glowRadius[2])
+    assert.equal(glowRadius[2],glowRadius[3])
+    assert.equal(await page.locator('#card43 .glow').evaluate(node => getComputedStyle(node).opacity),'0')
     await page.mouse.move(0,0)
     await page.evaluate(() => {
       game = Scoundrel.start([29,8,38,0,4,5,6].map(i => Scoundrel.cards[i]))
@@ -441,11 +451,15 @@ async function test() {
     assert.notEqual(await spider.locator('.surface').evaluate(node=>getComputedStyle(node).scale),'1')
     await page.screenshot({path:join(tmpdir(),'scoundrel-hover.png')})
     await page.click('#card29')
+    assert.ok(await page.locator('#effects .selection.weapon i').count())
     await page.click('#card8')
+    assert.equal(await page.locator('#prompt .burst, .selection.monster').count(),0)
     await page.click('#options button:first-child')
+    assert.ok(await page.locator('#effects .selection.monster i').count())
     await page.waitForSelector('#effects .burst b')
     assert.equal(await page.locator('#effects .burst b').last().textContent(),'-1 HP')
     await page.click('#card38')
+    assert.ok(await page.locator('#effects .selection.potion i').count())
     assert.equal(await page.locator('#effects .burst b').last().textContent(),'+1 HP')
     assert.ok(await travelCount() > 0)
     await page.waitForSelector('#effects > *',{state:'detached'})

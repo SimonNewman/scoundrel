@@ -180,7 +180,7 @@ function addCard(card, slot) {
   const maxValue = card.type === 'monster' ? 14 : 10
   button.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
   button.onpointermove = effects.tilt
-  button.innerHTML = '<span class="surface"><span class="drift"><span class="face"></span><span class="value">'+card.value+
+  button.innerHTML = '<span class="surface"><span class="drift"><span class="glow"></span><span class="face"></span><span class="value">'+card.value+
     '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"><img src="'+cardImage(card)+'" alt=""></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
     '</span><span class="kind">'+card.type+'</span></span></span>'
   button.onmouseenter = button.onfocus = () => $('hint').textContent = preview(card)

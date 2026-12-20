@@ -134,6 +134,25 @@ const effects = (() => {
     return node
   }
 
+  function select(target, type) {
+    const origin = effectAt(target, 'burst selection '+type)
+    const width = target.offsetWidth, height = target.offsetHeight
+    for (let i = 0; i < 24; i++) {
+      const spark = document.createElement('i')
+      origin.append(spark)
+      const angle = (i + Math.random()) * Math.PI / 12
+      const radius = .55 + Math.random() * .22
+      const x = Math.cos(angle) * width * radius
+      const y = Math.sin(angle) * height * radius
+      spark.animate([
+        {transform:`translate(${x*.4}px,${y*.4}px) scale(.3)`},
+        {transform:`translate(${x*.8}px,${y*.8}px) scale(1.2)`,offset:.32},
+        {transform:`translate(${x}px,${y}px) scale(0)`}
+      ],{duration:360 + Math.random()*220,fill:'both'})
+    }
+    transient(origin,[{opacity:1},{opacity:1,offset:.6},{opacity:0}],580)
+  }
+
   function burst(target, color, label, heal = false, delay = 0) {
     const origin = effectAt(target, 'burst')
     origin.style.color = color
@@ -183,6 +202,7 @@ const effects = (() => {
 
   function resolve(button, type, change, armed, spent) {
     if (reduced.matches) return
+    select(button,type)
     const health = document.getElementById('health')
     if (change) {
       health.className = change < 0 ? 'hurt' : 'healed'
