@@ -26,6 +26,8 @@ async function mobile(browser) {
   await checkFullscreen(page)
   await page.tap('#start')
   await page.evaluate(async () => {
+    // Discard any matching nodes from the random opening before staging the test hand.
+    $('room').replaceChildren()
     const hand = [8,29,38,0].map(i=>Scoundrel.cards[i])
     game = Scoundrel.start([...hand,...Scoundrel.cards.filter(c=>!hand.includes(c))])
     render()
@@ -210,9 +212,78 @@ async function seededGame(browser) {
   await page.close()
 }
 
+async function runStatistics(browser) {
+  const page = await browser.newPage({reducedMotion:'reduce'})
+  const errors = []
+  page.on('pageerror',error => errors.push(error.message))
+  await page.goto(pathToFileURL('index.html').href)
+  await page.click('#stats')
+  assert.ok(await page.isVisible('#no-runs'))
+  assert.equal(await page.textContent('#run-count'),'0')
+  await page.keyboard.press('Escape')
+  await page.fill('#seed','DUNGEON-42')
+  await page.click('#start')
+  await page.waitForSelector('.card')
+  await page.evaluate(() => previewResult(true))
+  await page.getByRole('button',{name:'Back to game'}).click()
+  await page.click('#restart')
+  await page.getByRole('button',{name:'Replay seed'}).click()
+  await page.click('#stats')
+  assert.equal(await page.textContent('#run-count'),'0')
+  await page.click('#close-stats')
+
+  // Advance a real winning deal and finish through the board's play handler.
+  const score = await page.evaluate(() => {
+    const moves = Scoundrel.winningRoute([...game.room,...game.deck])
+    const last = moves.pop()
+    for (const m of moves) {
+      if (m.avoid) Scoundrel.avoid(game)
+      Scoundrel.take(game,m.card,m.armed)
+    }
+    render()
+    play(last.card,last.armed)
+    return game.score
+  })
+  assert.ok(score > 0)
+  await page.click('#message .seed-info button:text("Stats")')
+  assert.equal(await page.textContent('#win-rate'),'100%')
+  assert.equal(await page.textContent('#best-score'),String(score))
+  await page.keyboard.press('Escape')
+  assert.equal(await page.textContent('#heading'),'Dungeon cleared!')
+  await page.click('#message .seed-info button:text("Stats")')
+  assert.equal(await page.textContent('#run-count'),'1')
+  await page.click('#history button')
+  assert.equal(await page.evaluate(()=>game.seed),'DUNGEON-42')
+  await page.evaluate(()=>{game.health=1})
+  await page.click('#card12')
+  await page.click('#options button:first-child')
+  assert.equal(await page.textContent('#heading'),'You have fallen')
+  await page.reload()
+  await page.setViewportSize({width:568,height:320})
+  await page.click('#stats')
+  assert.equal(await page.textContent('#run-count'),'2')
+  assert.equal(await page.textContent('#win-rate'),'50%')
+  assert.equal(await page.textContent('#win-streak'),'0')
+  assert.equal(await page.textContent('#best-streak'),'1')
+  assert.deepEqual(await page.locator('#history tbody tr td:first-child').allTextContents(),['Lost','Won'])
+  assert.ok(await page.locator('.stats-body').evaluate(el=>el.scrollWidth<=el.clientWidth))
+  await page.locator('#history button').first().click()
+  await page.waitForSelector('.card')
+  await page.click('#avoid')
+  const room = await page.evaluate(()=>game.room.map(c=>c.art))
+  await page.click('#stats')
+  await page.locator('#history button').first().click()
+  assert.equal(await page.inputValue('#next-seed'),'DUNGEON-42')
+  await page.getByRole('button',{name:'Keep playing'}).click()
+  assert.deepEqual(await page.evaluate(()=>game.room.map(c=>c.art)),room)
+  assert.deepEqual(errors,[])
+  await page.close()
+}
+
 async function test() {
   const browser = await chromium.launch({executablePath: process.env.CHROME})
   try {
+    await runStatistics(browser)
     await seededGame(browser)
     await mobile(browser)
     const page = await browser.newPage({reducedMotion:'reduce'})
@@ -736,6 +807,11 @@ async function test() {
     await page.click('#start')
     await page.waitForSelector('.card')
     assert.deepEqual(await settings(),[false,false,'Mute sound effects','Mute music','121%','+3%',false])
+    await page.click('#stats')
+    assert.match(await page.textContent('#stats-note'),/Storage unavailable/)
+    await page.click('#close-stats')
+    // Let the opening deal and button clips finish before testing muted playback.
+    await silence()
     await page.click('#sound')
     await page.evaluate(() => Object.keys(clips).forEach(playClip))
     assert.deepEqual(await heard(),[])

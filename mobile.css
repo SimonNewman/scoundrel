@@ -38,14 +38,19 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .meter{width:16cqw;height:1.5cqw}
   nav button{width:max(44px,4.4cqw);height:max(44px,4.4cqw);border-radius:5px}
   nav svg{width:max(21px,2.4cqw)}
-  @container (width < 790px){
+  @container (width < 960px){
     nav{gap:5px}
+    body:not(.intro) h1{width:22cqw}
+    #track{width:16cqw}
+  }
+  @container (740px <= width < 960px){
+    /* Keep the title centred when a phone cutout narrows the board. */
+    body:not(.intro) #stats{position:absolute;left:25cqw}
     body:not(.intro) h1{width:26cqw}
-    #track{width:18cqw}
   }
   @container (width < 740px){
-    body:not(.intro) h1{left:44%}
-    .progress{width:88%}
+    body:not(.intro) h1{left:43%}
+    .progress{width:84%}
   }
   .progress{top:calc(var(--top) * .68);font-size:clamp(11px,1.6cqw,19px)}
   #track i{height:1cqw}
@@ -73,12 +78,16 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .slain{padding-left:1cqw}
   #weapon,#kills{font-size:clamp(11px,1.55cqw,19px)}
   #kills{max-height:2.4em}
-  @container (width < 660px){
-    body:not(.intro) h1{left:40%;width:23cqw}
-    .progress{width:80%}
+  @container (width < 710px){
+    body:not(.intro) h1{left:37%;width:20cqw}
+    .progress{width:74%}
     #track{width:15cqw}
     #choice{font-size:11px;white-space:nowrap}
     .name.long{font-size:10px}
+  }
+  @container (width < 620px){
+    body:not(.intro) h1{left:35%;width:18cqw}
+    .progress{width:62%}
   }
   @container (width < 550px){
     body:not(.intro) h1,#choice i{display:none}

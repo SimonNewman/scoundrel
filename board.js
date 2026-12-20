@@ -24,6 +24,8 @@ const paths = {
   soundOff: 'M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
   music: 'M5 1h9v11h-1v1h-1v1H9v-1H8v-3h1V9h3V5H7v8H6v1H5v1H2v-1H1v-3h1v-1h3Z',
   musicOff: 'M5 2h4v3H7v8H6v1H2v-1H1v-3h1V9h3ZM11 6h1v1h1v1h1V7h1V6h1v2h-1v1h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V8h-1Z',
+  stats: 'M1 9h3v6H1ZM6 5h4v10H6ZM12 1h3v14h-3Z',
+  crown: 'M0 3h2v2h2v2h1V5h1V3h1V1h2v2h1v2h1v2h1V5h2V3h2v5h-1v3H1V8H0ZM2 12h12v2H2Z',
   help: 'M1 2h5v1h1v1h2V3h1V2h5v1h1v11h-6v1H6v-1H0V3h1ZM2 4v8h4v1h1V6H6V5H5V4ZM14 4h-3v1h-1v1H9v7h1v-1h4Z',
   restart: 'M1 2h2v2h1V3h2V2h6v1h2v2h1v6h-1v2h-2v1H6v-1H4v-2h2v1h5v-1h1v-1h1V6h-1V5h-1V4H7v1H5v1h2v2H1Z',
   monster: 'M4 1h8v1h2v2h1v7h-2v1h-1v3h-2v-2H9v2H7v-2H6v2H4v-3H3v-1H1V4h1V2h2ZM3 6v3h4V7H5V6ZM13 6h-2v1H9v2h4ZM7 10v2h2v-2Z',
@@ -130,6 +132,70 @@ dialog.oncancel = event => {
   if (game.score !== null) event.preventDefault()
 }
 
+const runStats = createRunStats()
+const statsDialog = $('statistics')
+$('stats').innerHTML = icon('stats')+'<span>Stats</span>'
+$('stats').onclick = showStats
+$('close-stats').onclick = () => statsDialog.close()
+
+function showStats() {
+  const stats = runStats.read()
+  const { runs, wins, recent } = stats
+  const rate = runs ? wins / runs * 100 : 0
+  $('win-rate').textContent = runs ? Number(rate.toFixed(1))+'%' : '—'
+  $('run-count').textContent = runs
+  $('win-fill').style.width = rate+'%'
+  $('win-fill').parentElement.classList.toggle('unplayed', !runs)
+  $('wins').textContent = wins + (wins === 1 ? ' win' : ' wins')
+  $('losses').textContent = (runs - wins) + (runs - wins === 1 ? ' loss' : ' losses')
+  $('best-score').textContent = stats.bestScore ?? '—'
+  $('average-score').textContent = runs ? (stats.totalScore / runs).toFixed(1) : '—'
+  $('win-streak').textContent = stats.streak
+  $('best-streak').textContent = stats.bestStreak
+  $('stats-note').textContent = (runStats.temporary ? 'Storage unavailable. Stats last until you leave this page.' :
+    'Saved in this browser.') + ' Finished runs count, including replays.'
+  $('no-runs').hidden = !!runs
+  $('history').hidden = !runs
+  const body = $('history').tBodies[0]
+  body.replaceChildren()
+  for (const run of recent) {
+    const row = body.insertRow()
+    row.className = run.won ? 'won' : 'lost'
+    row.insertCell().innerHTML = run.won ? icon('crown')+'Won' : icon('monster')+'Lost'
+    row.insertCell().textContent = run.seed ?? '—'
+    const room = row.insertCell()
+    const bar = document.createElement('span')
+    bar.style.setProperty('--depth', run.room / Scoundrel.rooms * 100+'%')
+    room.append(bar, run.room)
+    row.insertCell().textContent = run.score
+    const action = row.insertCell()
+    if (run.seed && Scoundrel.normalizeSeed(run.seed) === run.seed) {
+      const replay = document.createElement('button')
+      replay.title = 'Replay seed '+run.seed
+      replay.setAttribute('aria-label', replay.title)
+      replay.innerHTML = icon('restart')
+      replay.onclick = () => replayRun(run.seed)
+      action.append(replay)
+    }
+  }
+  statsDialog.showModal()
+  statsDialog.querySelector('.stats-body').scrollTop = 0
+}
+
+function replayRun(seed) {
+  statsDialog.close()
+  if (document.body.classList.contains('intro')) {
+    seedInput.value = seed
+    $('start').click()
+  } else if (game.score !== null) {
+    dialog.close()
+    reset(seed)
+  } else {
+    // Ask before abandoning a live run.
+    restartDialog(seed)
+  }
+}
+
 function seedUrl() {
   const url = new URL(location.href)
   url.searchParams.set('seed', game.seed)
@@ -200,15 +266,23 @@ function showResult(resume) {
   if (resume) actions.push(['Back to game', resume])
   modal(won ? 'Dungeon cleared!' : 'You have fallen',
     'Room '+game.turn+' / '+Scoundrel.rooms+'<br>Final score: '+game.score, actions)
-  if (!resume) showSeed()
+  if (!resume && game.seed) {
+    showSeed()
+    const stats = document.createElement('button')
+    stats.textContent = 'Stats'
+    stats.onclick = showStats
+    dialog.querySelector('.seed-info').append(stats)
+  }
 }
 
 function play(card, armed) {
+  if (game.score !== null) return
   const hp = game.health
   const keyboard = document.activeElement.matches(':focus-visible')
   const node = $('card'+card.art)
   const spent = game.drank
   Scoundrel.take(game, card, armed)
+  if (game.score !== null) runStats.record(game)
   effects.resolve(node, card.type, game.health - hp, armed, spent)
   render()
   playClip(card.type === 'monster' ? (armed ? 'attack' : 'punch') : card.type)
@@ -408,7 +482,7 @@ function previewResult(won) {
   })
 }
 document.addEventListener('keydown', event => {
-  if (event.target.matches('input[type=text]')) return
+  if (statsDialog.open || event.target.matches('input[type=text]')) return
   if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   developer.hidden = !developer.hidden
   saveSettings()
@@ -466,7 +540,8 @@ $('music').onclick = () => {
   music.muted = !music.muted
   showMuted('music', music.muted, 'music')
 }
-$('restart').onclick = () => {
+$('restart').onclick = () => restartDialog('')
+function restartDialog(seed) {
   const actions = [['Keep playing']]
   if (game.seed) actions.push(['Replay seed', () => reset(game.seed)])
   actions.push(['New game'])
@@ -477,13 +552,14 @@ $('restart').onclick = () => {
   const input = seedInput.cloneNode()
   field.append('New seed', input)
   input.id = 'next-seed'
-  input.value = ''
+  input.value = seed
   $('message').append(field)
   const play = $('options').lastElementChild
   input.oninput = () => {
     input.setCustomValidity('')
     play.textContent = input.value.trim() ? 'Play seed' : 'New game'
   }
+  input.oninput()
   input.onkeydown = event => { if (event.key === 'Enter') play.click() }
   play.onclick = () => {
     const seed = readSeed(input)
