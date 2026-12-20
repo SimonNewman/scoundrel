@@ -35,6 +35,7 @@ const effects = (() => {
 
   let previewIndex = 0
   function enterRoom(turn, avoided = 0, ending) {
+    ambience.classList.toggle('ending',!!ending)
     if (ending) return showRoom(true, ending)
     previewIndex = turn - 1 + avoided
     showRoom(previewIndex !== 0)
@@ -53,7 +54,6 @@ const effects = (() => {
     from?.classList.remove('current')
     to.classList.add('current')
     ambience.dataset.room = to.id
-    ambience.classList.toggle('ending',to.classList.contains('ending'))
     if (reduced.matches || !animate) return
 
     // Fade only the outgoing arch so the next room always covers the viewport.
@@ -67,11 +67,11 @@ const effects = (() => {
     ambience.animate([{opacity:0},{opacity:0,offset:.64},{opacity:1}],775)
   }
 
-  // Zoom from the intro's full view to the resting scale set in CSS.
+  // Start the scene and its particles at the same scale as the title screen.
   function approach() {
     if (reduced.matches) return
     return Promise.allSettled([scenery.querySelector('.current'), ambience].map(node =>
-      node.animate([{scale:1,offset:0}], {duration:800,easing:'ease-in-out'}).finished))
+      node.animate([{scale:'var(--intro-zoom)',offset:0}], {duration:800,easing:'ease-in-out'}).finished))
   }
 
   // The button stays in its grid cell while its surface moves.

@@ -1,10 +1,18 @@
 const $ = id => document.getElementById(id)
 const dialog = $('prompt')
+const developer = $('developer')
+// Only descendants of the topmost modal can receive input.
+function placeDeveloper() {
+  const host = $('rotate').open ? $('rotate') : dialog.open ? dialog : document.querySelector('main')
+  if (developer.parentElement !== host) host.append(developer)
+}
+dialog.onclose = placeDeveloper
 const portrait = matchMedia('(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:768px)')
 // Stack the rotation prompt above any pending combat choice.
 function updateOrientation() {
   if (portrait.matches) $('rotate').showModal()
   else $('rotate').close()
+  placeDeveloper()
 }
 $('rotate').oncancel = event => event.preventDefault()
 portrait.onchange = updateOrientation
@@ -32,7 +40,7 @@ let saved = {}
 // Storage throws when the browser blocks it. Play on with the defaults.
 try { saved = JSON.parse(localStorage.getItem('scoundrel')) ?? {} } catch {}
 function saveSettings() {
-  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, showDeveloper:!$('developer').hidden}
+  const settings = {muted, musicMuted:music.muted, roomZoom, roomOffset, showDeveloper:!developer.hidden}
   try { localStorage.setItem('scoundrel', JSON.stringify(settings)) } catch {}
 }
 let muted = saved.muted ?? false
@@ -106,13 +114,19 @@ function modal(title, message, choices) {
     }
     $('options').append(button)
   }
-  dialog.showModal()
+  if (!dialog.open) {
+    if (portrait.matches) $('rotate').close()
+    dialog.showModal()
+    updateOrientation()
+  }
 }
 dialog.oncancel = event => {
   if (game.score !== null) event.preventDefault()
 }
 
 function reset() {
+  previewRun = null
+  document.body.classList.remove('intro')
   effects.clear()
   game = Scoundrel.start()
   roomsAvoided = 0
@@ -178,11 +192,11 @@ function addCard(card, slot) {
   button.style.setProperty('--drift-delay', -1.35 * slot + 's')
   button.style.setProperty('--drift-time', 5.4 + (card.art % 5) * .3 + 's')
   const maxValue = card.type === 'monster' ? 14 : 10
-  button.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
   button.onpointermove = effects.tilt
   button.innerHTML = '<span class="surface"><span class="drift"><span class="glow"></span><span class="face"></span><span class="value">'+card.value+
     '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"><img src="'+cardImage(card)+'" alt=""></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
     '</span><span class="kind">'+card.type+'</span></span></span>'
+  button.firstElementChild.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
   button.onmouseenter = button.onfocus = () => $('hint').textContent = preview(card)
   button.onmouseleave = button.onblur = () => $('hint').textContent = ''
   button.onclick = () => choose(card)
@@ -200,6 +214,7 @@ function render() {
     victory = won
     playMusic()
   }
+  if (document.body.matches('.intro,.entering')) return
   $('hp').textContent = Math.max(0,g.health)
   document.documentElement.style.setProperty('--health', Math.max(0,g.health)/20)
   $('life').style.width = Math.max(0,g.health)*5+'%'
@@ -238,7 +253,7 @@ function render() {
 }
 let roomZoom = saved.roomZoom ?? 121
 let roomOffset = saved.roomOffset ?? 3
-$('developer').hidden = !saved.showDeveloper
+developer.hidden = !saved.showDeveloper
 function adjustRoom(step, shift = 0) {
   roomZoom = Math.max(100, roomZoom + step)
   const limit = (roomZoom - 100) / 2
@@ -262,11 +277,14 @@ adjustRoom(0)
 $('next-room').onclick = effects.previewNext
 $('win').onclick = () => previewResult(true)
 $('death').onclick = () => previewResult(false)
+let previewRun
 function previewResult(won) {
-  const run = game
+  previewRun ??= game
+  const run = previewRun
   if (won) {
-    game = {...run, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
-      discard:[...run.discard, ...run.deck, ...run.room], score:run.health}
+    const health = Math.max(1,run.health)
+    game = {...run, health, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
+      discard:[...run.discard, ...run.deck, ...run.room], score:health}
   } else {
     game = {...run, health:0}
     game.score = Scoundrel.deathScore(game)
@@ -274,15 +292,17 @@ function previewResult(won) {
   render()
   showResult(() => {
     game = run
+    previewRun = null
     render()
+    if (game.score !== null) showResult()
   })
 }
 document.addEventListener('keydown', event => {
   if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-  $('developer').hidden = !$('developer').hidden
+  developer.hidden = !developer.hidden
   saveSettings()
   // Leave any previewed room.
-  if ($('developer').hidden && game.score === null) effects.enterRoom(game.turn, roomsAvoided)
+  if (developer.hidden) render()
 })
 $('avoid').innerHTML = icon('avoid')+' Avoid room'
 $('avoid').onclick = () => {

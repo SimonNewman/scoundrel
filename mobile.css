@@ -11,6 +11,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #rotate svg{width:88px;margin:36px auto 20px}
 #rotate-title{font-size:clamp(20px,6vw,30px);margin-bottom:12px}
 #rotate p{margin:0;font-size:16px}
+#rotate #developer{position:static;margin:16px auto;width:150px;padding:10px;font-size:14px}
+#rotate #developer button{min-height:32px}
+#developer{width:max(86px,14cqw);right:max(3px,.5cqw);padding:.6cqw}
+#prompt #developer{right:max(8px,env(safe-area-inset-right));width:max(110px,14vw);font-size:max(12px,1.12vw)}
+@media(max-width:800px){
+  #prompt:has(#developer:not([hidden])){margin-right:132px;max-width:calc(100vw - 144px)}
+}
 
 @media (orientation:landscape){
   main{
