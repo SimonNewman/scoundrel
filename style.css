@@ -1,6 +1,6 @@
 @font-face{font-family:Dungeon;src:url(art/ui/dungeon.ttf)}
 *{box-sizing:border-box}
-:root{color-scheme:dark;--cream:#fff2d9;--gold:#ffcf65;--black:#0b0718;--dim:#c5b6e6}
+:root{color-scheme:dark;--cream:#fff2d9;--gold:#ffcf65;--dim:#c5b6e6}
 body{margin:0;background:#0a0515;min-height:100vh;display:grid;place-items:center;font-family:Dungeon,monospace;color:var(--cream);text-shadow:0 2px #090417}
 #scenery{position:fixed;inset:0;pointer-events:none;overflow:clip}
 #scenery img{position:absolute;inset:0;width:100%;height:100%;opacity:0}

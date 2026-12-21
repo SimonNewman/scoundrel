@@ -8,6 +8,8 @@ body{
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* Leave space around each card while keeping the full slot tappable. */
 .drift{scale:.9}
+.card .name,.card .kind{text-shadow:0 1px 1px #090417}
+#hint{display:none}
 .ambience{position:fixed}
 #developer{width:max(86px,14cqw);right:max(3px,.5cqw);padding:.6cqw}
 #prompt #developer{right:max(8px,env(safe-area-inset-right));width:max(110px,14vw);font-size:max(12px,1.12vw)}
@@ -54,14 +56,12 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .art{inset:max(25px,4.2cqw) 1.25cqw max(48px,7cqw)}
   .name,.name.long{font-size:clamp(11px,1.6cqw,20px);height:2.3em;bottom:max(20px,2.9cqw)}
   .kind{font-size:clamp(9px,1.25cqw,16px);height:1.55em;bottom:.8cqw;padding:0}
-  .card .name,.card .kind{text-shadow:0 1px 1px #090417}
 
   .actions,.equipment{top:auto;bottom:var(--bottom);height:var(--footer)}
   .actions{right:15%;width:21%;flex-direction:column;gap:1.5cqh;justify-content:flex-end;font-size:clamp(12px,1.7cqw,20px)}
   #choice i{width:1cqw;height:1cqw}
   #avoid{width:100%;min-height:44px;justify-content:center;gap:6px}
   #avoid svg{width:1.2em}
-  #hint{display:none}
   .equipment{left:15%;width:47%;padding:1cqw;gap:1cqw}
   #slot{flex:none;width:5.6cqw;height:5.6cqw}
   #slot span,.label{font-size:clamp(10px,1.35cqw,16px)}
@@ -178,9 +178,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .name{bottom:6.4cqw;height:8cqw;font-size:3.55cqw}
   .name.long{font-size:3.2cqw}
   .kind{bottom:2.5cqw;height:4cqw;font-size:2.55cqw}
-  .card .name,.card .kind{text-shadow:0 1px 1px #090417}
 
-  #hint{display:none}
   .actions{grid-area:4 / 1 / 5 / -1;justify-content:space-between;font-size:3.7cqw;gap:0}
   #choice{gap:1.6cqw;padding-left:2cqw}
   #choice i{width:2cqw;height:2cqw}

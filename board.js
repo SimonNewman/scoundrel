@@ -418,11 +418,14 @@ function render() {
   $('hp').textContent = Math.max(0,g.health)
   document.documentElement.style.setProperty('--health', Math.max(0,g.health)/20)
   $('life').style.width = Math.max(0,g.health)*5+'%'
-  $('turn').textContent = g.turn
   const cleared = won ? Scoundrel.rooms : g.turn - 1
-  $('track').setAttribute('aria-valuenow', cleared)
-  $('track').innerHTML = Array.from({length:Scoundrel.rooms}, (_, i) =>
-    '<i class="'+(i < cleared ? 'done' : i === cleared ? 'current' : '')+'"></i>').join('')
+  const track = $('track')
+  if (track.getAttribute('aria-valuenow') !== String(cleared)) {
+    $('turn').textContent = g.turn
+    track.setAttribute('aria-valuenow', cleared)
+    track.innerHTML = Array.from({length:Scoundrel.rooms}, (_, i) =>
+      '<i class="'+(i < cleared ? 'done' : i === cleared ? 'current' : '')+'"></i>').join('')
+  }
   $('deck').textContent = g.deck.length
   $('draw').classList.toggle('empty', !g.deck.length)
   $('discard').textContent = g.discard.length
@@ -435,9 +438,12 @@ function render() {
   $('avoid').disabled = !Scoundrel.canAvoid(g)
   $('avoid').title = g.taken ? 'Already exploring this room' : g.avoided ? 'Cannot avoid two rooms in a row' :
     g.room.length < 4 ? 'Final room' : 'Move these cards to the bottom of the dungeon'
-  $('weapon').textContent = g.weapon?.name ?? 'Bare hands'
-  $('slot').innerHTML = g.weapon ? '<span>'+g.weapon.value+'</span>' : icon('weapon')
-  if (g.weapon) $('slot').prepend(cardArt(g.weapon))
+  const weapon = g.weapon?.name ?? 'Bare hands'
+  if ($('weapon').textContent !== weapon) {
+    $('weapon').textContent = weapon
+    $('slot').innerHTML = g.weapon ? '<span>'+g.weapon.value+'</span>' : icon('weapon')
+    if (g.weapon) $('slot').prepend(cardArt(g.weapon))
+  }
   $('kills').innerHTML = g.slain.length ? g.slain.map(c => '<span title="'+c.name+'">'+c.value+'</span>').join(' / ')+
     '<br><b>Limit: '+g.slain.at(-1).value+' or less</b>' : (g.weapon ? 'Any strength' : 'None yet')
   for (const node of [...$('room').children]) {
@@ -479,9 +485,10 @@ function adjustSpriteSize(step) {
     const image = canvas.firstElementChild
     if (image.naturalWidth) drawSprite(canvas, image)
   }
-  saveSettings()
+  if (step) saveSettings()
 }
 spriteSize.oninput = () => adjustSpriteSize(0)
+spriteSize.onchange = saveSettings
 $('sprite-smaller').onclick = () => adjustSpriteSize(-1)
 $('sprite-larger').onclick = () => adjustSpriteSize(1)
 adjustSpriteSize(0)
@@ -498,7 +505,7 @@ function adjustRoom(step, shift = 0) {
   $('zoom-out').disabled = roomZoom === 100
   $('room-up').disabled = roomOffset === -limit
   $('room-down').disabled = roomOffset === limit
-  saveSettings()
+  if (step || shift) saveSettings()
 }
 $('zoom-out').onclick = () => adjustRoom(-1)
 $('zoom-in').onclick = () => adjustRoom(1)
@@ -589,18 +596,19 @@ function showMuted(key, off, label) {
   $(key).innerHTML = icon(off ? key+'Off' : key)
   $(key).title = (off ? 'Enable ' : 'Mute ')+label
   $(key).setAttribute('aria-label',$(key).title)
-  saveSettings()
 }
 showMuted('sound', muted, 'sound effects')
 showMuted('music', music.muted, 'music')
 $('sound').onclick = () => {
   muted = !muted
   showMuted('sound', muted, 'sound effects')
+  saveSettings()
 }
 $('music').onclick = () => {
   music.muted = !music.muted
   playMusic()
   showMuted('music', music.muted, 'music')
+  saveSettings()
 }
 $('restart').onclick = () => restartDialog('')
 function restartDialog(seed) {
