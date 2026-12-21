@@ -29,12 +29,20 @@ function icon(name) {
 }
 const seedInput = $('seed')
 seedInput.value = new URLSearchParams(location.search).get('seed') ?? ''
-let game = Scoundrel.start()
+const initialSeed = Scoundrel.normalizeSeed(seedInput.value) || ''
+let game = Scoundrel.start(initialSeed)
 let roomsAvoided = 0
 let saved = {}
 // Storage throws when the browser blocks it. Play on with the defaults.
 try { saved = JSON.parse(localStorage.getItem('scoundrel')) ?? {} } catch {}
 let artVersion = [1,2,3,4].includes(saved.artVersion) ? saved.artVersion : 4
+let cardImages = preloadCardArt()
+// CSS would otherwise request these only on the first deal or victory.
+for (const file of ['textures/scales', 'textures/metal', 'textures/waves', 'textures/stars', 'rooms/valley']) {
+  const image = new Image()
+  image.fetchPriority = 'low'
+  image.src = 'art/'+file+'.svg'
+}
 const spriteSize = $('sprite-size')
 if (Number.isInteger(saved.spriteSize)) spriteSize.value = saved.spriteSize
 function saveSettings() {
@@ -296,13 +304,34 @@ function choose(card) {
   $('message').prepend(cardArt(card))
 }
 
-function cardArt(card) {
+function preloadCardArt() {
   const folder = artVersion === 4 ? 'art/v4' : artVersion === 1 ? 'art' : 'art/v2'
-  const number = String(card.art).padStart(2, '0')
-  const name = card.name.toLowerCase().replaceAll("'", '').replaceAll(' ', '-')
-  const image = new Image()
-  image.alt = ''
-  image.src = `${folder}/${card.type}s/${number}-${name}.png`
+  return Scoundrel.cards.map(card => {
+    const number = String(card.art).padStart(2, '0')
+    const name = card.name.toLowerCase().replaceAll("'", '').replaceAll(' ', '-')
+    const image = new Image()
+    image.alt = ''
+    if (game.room.includes(card)) image.fetchPriority = 'high'
+    image.src = `${folder}/${card.type}s/${number}-${name}.png`
+    // Only the 100px sprites are small enough to decode the whole deck up front.
+    if (artVersion === 4) image.decode().catch(() => {})
+    return image
+  })
+}
+
+function openingArtReady() {
+  const images = game.room.map(card => cardImages[card.art])
+  if (images.every(image => image.complete && image.naturalWidth)) return
+  // A stalled image must never prevent the player from entering the dungeon.
+  return Promise.race([
+    Promise.allSettled(images.map(image => image.decode())),
+    new Promise(resolve => setTimeout(resolve, 1500))
+  ])
+}
+
+function cardArt(card) {
+  // The same artwork can appear on the board and in a combat dialog at once.
+  const image = cardImages[card.art].cloneNode()
   if (artVersion !== 3) {
     image.dataset.art = card.art
     return image
@@ -409,6 +438,7 @@ function showArtVersion() {
 showArtVersion()
 $('art-version').onclick = () => {
   artVersion = artVersion % 4 + 1
+  cardImages = preloadCardArt()
   showArtVersion()
   for (const image of document.querySelectorAll('[data-art]')) {
     image.replaceWith(cardArt(Scoundrel.cards[image.dataset.art]))
@@ -588,11 +618,11 @@ seedInput.onkeydown = event => { if (event.key === 'Enter') $('start').click() }
 $('start').onclick = async () => {
   const seed = readSeed(seedInput)
   if (seed === null) return
-  if (seed) game = Scoundrel.start(seed)
+  if (seed !== initialSeed) game = Scoundrel.start(seed)
   updateSeedUrl()
   const keyboard = $('start').matches(':focus-visible')
   document.body.className = 'entering'
-  await effects.approach()
+  await Promise.all([effects.approach(), openingArtReady()])
   document.body.className = ''
   render()
   if (keyboard) $('room').querySelector('.card').focus()

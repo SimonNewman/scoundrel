@@ -225,6 +225,10 @@ async function mobile(browser) {
 
 async function seededGame(browser) {
   const page = await browser.newPage({reducedMotion:'reduce',viewport:{width:740,height:280}})
+  const artwork = new Set()
+  page.on('requestfinished', request => {
+    if (/\/(monsters|weapons|potions)\/.*\.png$/.test(request.url())) artwork.add(request.url())
+  })
   await page.addInitScript(() => {
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async value => { window.copied = value }}})
   })
@@ -232,6 +236,12 @@ async function seededGame(browser) {
   const deck = () => page.evaluate(() => [...game.room,...game.deck].map(c => c.art))
   const button = name => page.getByRole('button',{name,exact:true})
   await page.goto(url)
+  // A fresh visit should fetch the entire active deck before the player starts.
+  assert.equal(artwork.size,44)
+  assert.ok([...artwork].every(src=>src.includes('/art/v4/')))
+  assert.equal(await page.locator('.card').count(),0)
+  const artReady = () => page.locator('#room img').evaluateAll(images =>
+    images.length===4 && images.every(image=>image.complete && image.naturalWidth>0))
   for (const id of ['#stats','#help','#menu-fullscreen']) {
     const box = await page.locator('#start-menu '+id).boundingBox()
     assert.ok(box.height >= 44 && box.y+box.height <= 280)
@@ -246,7 +256,9 @@ async function seededGame(browser) {
   await page.waitForSelector('.card')
   const original = await deck()
   assert.equal(original.length,44)
+  assert.ok(await artReady())
   await page.click('#avoid')
+  assert.ok(await artReady())
   await page.click('#restart')
   assert.equal(await page.textContent('.seed-info span'),'DUNGEON-42')
   assert.ok(await page.locator('#prompt').evaluate(el => el.scrollHeight <= el.clientHeight))
