@@ -6,6 +6,8 @@ body{
   -webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* Leave space around each card while keeping the full slot tappable. */
+.drift{scale:.9}
 .ambience{position:fixed}
 #developer{width:max(86px,14cqw);right:max(3px,.5cqw);padding:.6cqw}
 #prompt #developer{right:max(8px,env(safe-area-inset-right));width:max(110px,14vw);font-size:max(12px,1.12vw)}
