@@ -108,14 +108,20 @@ const effects = (() => {
     ], {duration: 340, delay: (returning ? 160 : 0) + index*55, easing: 'ease-out', fill: 'backwards'})
   }
 
-  function move(button, slot) {
-    if (button.style.gridColumn === String(slot)) return
-    const before = button.offsetLeft
-    button.style.gridColumn = slot
-    if (!reduced.matches) travel(button, [
-      {transform: 'translateX('+(before-button.offsetLeft)+'px) scale(.94)'},
-      {transform: 'none'}
-    ], {duration: 255, easing:'ease-out'})
+  function arrange(room, buttons, final) {
+    // Measure carried cards before the last room switches to a centred pair.
+    const before = buttons.map(b => b && [b.offsetLeft, b.offsetTop])
+    room.classList.toggle('final', final)
+    buttons.forEach((button, i) => {
+      if (!button) return
+      button.dataset.slot = i + (final ? 2 : 1)
+      const dx = before[i][0] - button.offsetLeft, dy = before[i][1] - button.offsetTop
+      if (reduced.matches || (!dx && !dy)) return
+      travel(button, [
+        {transform: 'translate('+dx+'px,'+dy+'px) scale(.94)'},
+        {transform: 'none'}
+      ], {duration: 255, easing:'ease-out'})
+    })
   }
 
   function transient(node, frames, duration, delay = 0) {
@@ -242,5 +248,5 @@ const effects = (() => {
     layer.replaceChildren()
     route.length = 0
   }
-  return {enterRoom, previewNext, approach, tilt, deal, move, resolve, avoid, clear}
+  return {enterRoom, previewNext, approach, tilt, deal, arrange, resolve, avoid, clear}
 })()

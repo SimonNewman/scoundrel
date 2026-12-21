@@ -106,12 +106,18 @@ button:enabled:active{translate:0 2px}
 #draw.empty .back{display:none}
 #waste.empty .back{background:none;border:0;box-shadow:none;opacity:.45}
 #waste.empty img{filter:grayscale(.7)}
-#room{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;height:22.4cqw}
+#room{display:grid;grid-template-columns:repeat(4,1fr);gap:1.4cqw;height:22.4cqw;
+  grid-template-areas:"first second third fourth"}
+/* A taken card leaves a hole until the next room, even across rotations. */
+.card[data-slot="1"]{grid-area:first}
+.card[data-slot="2"]{grid-area:second}
+.card[data-slot="3"]{grid-area:third}
+.card[data-slot="4"]{grid-area:fourth}
 .monster{--edge:#ff505c;--hi:#ff9e84;--low:#952241;--glow:#78253c;--ground:#300f25;--tint:#ff7b81}
 .weapon{--edge:#469cff;--hi:#a0efff;--low:#2549ab;--glow:#1e5592;--ground:#0b1c41;--tint:#75caff}
 .potion{--edge:#2fdb92;--hi:#a4ffb1;--low:#087762;--glow:#126855;--ground:#092a29;--tint:#5bf5ac}
 .card{
-  grid-row:1;position:relative;height:100%;min-width:0;
+  position:relative;height:100%;min-width:0;
   filter:drop-shadow(0 .45cqw .12cqw #080414bb) brightness(calc(1 + var(--lit,0)*.05));transition:filter .16s ease-out
 }
 .card:focus-visible{z-index:1;--lit:1}

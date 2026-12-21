@@ -3,20 +3,10 @@ const dialog = $('prompt')
 const developer = $('developer')
 // Only descendants of the topmost modal can receive input.
 function placeDeveloper() {
-  const host = $('rotate').open ? $('rotate') : dialog.open ? dialog : document.querySelector('main')
+  const host = dialog.open ? dialog : document.querySelector('main')
   if (developer.parentElement !== host) host.append(developer)
 }
 dialog.onclose = placeDeveloper
-const portrait = matchMedia('(orientation:portrait) and (pointer:coarse), (orientation:portrait) and (max-width:768px)')
-// Stack the rotation prompt above any pending combat choice.
-function updateOrientation() {
-  if (portrait.matches) $('rotate').showModal()
-  else $('rotate').close()
-  placeDeveloper()
-}
-$('rotate').oncancel = event => event.preventDefault()
-portrait.onchange = updateOrientation
-updateOrientation()
 const paths = {
   expand: 'M1 1h6v2H3v4H1ZM9 1h6v6h-2V3H9ZM1 9h2v4h4v2H1ZM13 9h2v6H9v-2h4Z',
   shrink: 'M5 1h2v6H1V5h4ZM9 1h2v4h4v2H9ZM1 9h6v6H5v-4H1ZM9 9h6v2h-4v4H9Z',
@@ -124,9 +114,8 @@ function modal(title, message, choices) {
     $('options').append(button)
   }
   if (!dialog.open) {
-    if (portrait.matches) $('rotate').close()
     dialog.showModal()
-    updateOrientation()
+    placeDeveloper()
   }
 }
 dialog.oncancel = event => {
@@ -344,7 +333,7 @@ function addCard(card, slot) {
   const button = document.createElement('button')
   button.className = 'card '+card.type
   button.id = 'card'+card.art
-  button.style.gridColumn = slot
+  button.dataset.slot = slot
   button.style.setProperty('--drift-delay', -1.35 * slot + 's')
   button.style.setProperty('--drift-time', 5.4 + (card.art % 5) * .3 + 's')
   const maxValue = card.type === 'monster' ? 14 : 10
@@ -400,11 +389,12 @@ function render() {
   for (const node of [...$('room').children]) {
     if (!g.room.some(c => node.id === 'card'+c.art)) node.remove()
   }
-  if (g.room.some(card => !$('card'+card.art))) playClip('deal')
+  const buttons = g.room.map(card => $('card'+card.art))
+  if (buttons.includes(null)) playClip('deal')
+  const final = g.turn === Scoundrel.rooms
+  if (!g.taken) effects.arrange($('room'), buttons, final)
   g.room.forEach((card,i) => {
-    const slot = i + (g.turn === Scoundrel.rooms ? 2 : 1)
-    const button = $('card'+card.art) || addCard(card, slot)
-    if (!g.taken) effects.move(button,slot)
+    const button = buttons[i] || addCard(card, i + (final ? 2 : 1))
     button.setAttribute('aria-label',card.name+', '+card.type+' '+card.value+'. '+preview(card))
   })
   $('status').textContent = 'Room '+g.turn+'. '+Math.max(0,g.health)+' health. Choose '+left+'.'
