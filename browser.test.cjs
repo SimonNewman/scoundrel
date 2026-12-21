@@ -24,12 +24,13 @@ async function portraitGame(browser) {
   await page.waitForSelector('.card')
   await page.evaluate(()=>document.fonts.ready)
   const cdp = await page.context().newCDPSession(page)
-  for (const [width,height,top=0,bottom=0] of [[320,568],[360,640],[390,844,47,34],[430,932],[768,1024],[390,844]]) {
+  for (const [width,height,top=0,bottom=0] of [[390,390],[320,568],[360,640],[390,844,47,34],[430,932],[768,1024],[390,844]]) {
     await page.setViewportSize({width,height})
     await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top,bottom}})
     const [a,b,c,d] = await cards()
     assert.ok(a.top===b.top && c.top===d.top && a.left===c.left && b.left===d.left)
     assert.ok(a.right<b.left && a.bottom<c.top)
+    assert.ok((await page.locator('.card .art').first().boundingBox()).height >= 40)
     const nav = await page.locator('nav').boundingBox()
     const avoid = await page.locator('#avoid').boundingBox()
     const equipment = await page.locator('.equipment').boundingBox()
@@ -41,8 +42,8 @@ async function portraitGame(browser) {
   await page.screenshot({path:join(tmpdir(),'scoundrel-mobile-portrait.png')})
   const opening = await cards()
   const {x,y,width,height} = await page.locator('#card12').boundingBox()
-  const touch = (type, fraction) => cdp.send('Input.dispatchTouchEvent',{type,
-    touchPoints:fraction ? [{x:x+width*fraction,y:y+height*fraction}] : []})
+  const touch = (type, fraction, dx=0) => cdp.send('Input.dispatchTouchEvent',{type,
+    touchPoints:fraction ? [{x:x+width*fraction+dx,y:y+height*fraction}] : []})
   const surface = page.locator('#card12 .surface')
   await touch('touchStart',.25)
   assert.equal(await surface.evaluate(node=>getComputedStyle(node).transform),'none')
@@ -64,8 +65,19 @@ async function portraitGame(browser) {
   assert.equal(await page.locator('#prompt').isVisible(),false)
   assert.deepEqual(await cards(),opening)
   await page.emulateMedia({reducedMotion:'reduce'})
+  // A short drag still generates a browser click. The following tap must work.
+  await touch('touchStart',.5)
+  await touch('touchMove',.5,10)
+  await touch('touchEnd')
+  assert.equal(await page.isVisible('#prompt'),false)
+  await page.tap('#card12')
+  assert.equal(await page.isVisible('#prompt'),true)
+  await page.getByRole('button',{name:'Cancel'}).tap()
   await cdp.detach()
   await page.tap('#card26')
+  await page.evaluate(()=>previewResult(true))
+  await page.getByRole('button',{name:'Back to game'}).tap()
+  assert.deepEqual(await cards(),[opening[0],opening[2],opening[3]])
   await page.tap('#card12')
   await page.setViewportSize({width:844,height:390})
   assert.equal(await page.textContent('#heading'),'Werewolf')
@@ -119,7 +131,7 @@ async function mobile(browser) {
     const hand = [8,29,38,0].map(i=>Scoundrel.cards[i])
     game = Scoundrel.start([...hand,...Scoundrel.cards.filter(c=>!hand.includes(c))])
     render()
-    await Promise.all([...document.images].map(image=>image.decode()))
+    await Promise.all([...document.images].filter(image=>image.src).map(image=>image.decode()))
   })
   // A phone cutout can reserve space on just one side in landscape fullscreen.
   const cdp = await page.context().newCDPSession(page)
@@ -250,6 +262,10 @@ async function mobile(browser) {
 async function seededGame(browser) {
   const page = await browser.newPage({reducedMotion:'reduce',viewport:{width:740,height:280}})
   const artwork = new Set()
+  const rooms = new Set()
+  page.on('request',request=>{
+    if (request.url().includes('/art/rooms/wide/')) rooms.add(request.url())
+  })
   page.on('requestfinished', request => {
     if (/\/(monsters|weapons|potions)\/.*\.png$/.test(request.url())) artwork.add(request.url())
   })
@@ -260,6 +276,7 @@ async function seededGame(browser) {
   const deck = () => page.evaluate(() => [...game.room,...game.deck].map(c => c.art))
   const button = name => page.getByRole('button',{name,exact:true})
   await page.goto(url)
+  assert.deepEqual([...rooms],[await page.locator('#scenery .current.visible').evaluate(img=>img.src)])
   // A fresh visit should fetch the entire active deck before the player starts.
   assert.equal(artwork.size,44)
   assert.ok([...artwork].every(src=>src.includes('/art/v4/')))
@@ -278,6 +295,7 @@ async function seededGame(browser) {
   assert.equal(await page.isVisible('#developer'),false)
   await page.press('#seed','Enter')
   await page.waitForSelector('.card')
+  assert.equal(await page.locator('#scenery img[src]').count(),2)
   const original = await deck()
   assert.equal(original.length,44)
   assert.ok(await artReady())
@@ -487,7 +505,7 @@ async function test() {
     assert.equal(await page.textContent('#room-offset'),'+3%')
     await page.evaluate(async () => {
       await document.fonts.ready
-      await Promise.all([...document.images].map(image => image.decode()))
+      await Promise.all([...document.images].filter(image=>image.src).map(image => image.decode()))
       for (let i=0;i<4;i++) {
         $('art-version').click()
         await Promise.all(Scoundrel.cards.map(async c => {
@@ -583,6 +601,7 @@ async function test() {
     assert.deepEqual(await mutes(),[true,false])
     await page.click('#music')
     assert.deepEqual(await mutes(),[true,true])
+    assert.equal(await page.evaluate(()=>music.paused),true)
     assert.equal(await page.getAttribute('#music','aria-label'),'Enable music')
     await page.screenshot({path:join(tmpdir(),'scoundrel-muted.png')})
     await page.click('#sound')
@@ -887,6 +906,7 @@ async function test() {
     assert.equal(await scene(),'escape')
     await page.evaluate(() => Promise.all(document.querySelector('.ambience').getAnimations().map(a=>a.finished)))
     assert.equal(await page.isVisible('.torch'),false)
+    await page.waitForSelector('#escape.visible')
     assert.match(await valley(),/valley\.svg/)
     await page.evaluate(() => {
       const overlay = new Image()
@@ -919,7 +939,7 @@ async function test() {
     for (const [selector, ...types] of [
       ['#sound'], ['#sound','button'], ['#music','button'], ['#music','button'],
       ['#restart','button'], ['#help','button'], ['#info button','button'],
-      ['#options button:first-child','button'], ['#win','win'], [back,'deal'],
+      ['#options button:first-child','button'], ['#win','win'], [back,'button'],
       ['#card0','card'], [back,'button'], ['#avoid','avoid','deal'],
       ['#room .monster','card'], ['#options button:first-child','punch'],
       ['#restart','button'], [back,'deal'], ['h1 img']
@@ -927,6 +947,10 @@ async function test() {
     const settings = () => page.evaluate(() => [muted, music.muted, $('sound').title, $('music').title,
       $('zoom').value, $('room-offset').value, !$('developer').hidden])
     await page.click('#music')
+    const musicRequests = []
+    page.on('request',request=>{
+      if (request.url().includes('/music/')) musicRequests.push(request.url())
+    })
     await page.reload()
     await page.evaluate(() => { document.getElementById('start').click() })
     assert.equal(await page.getAttribute('body','class'),'entering')
@@ -935,8 +959,11 @@ async function test() {
     await page.waitForSelector('.card')
     assert.equal(await page.getAttribute('body','class'),'')
     assert.deepEqual(await settings(),[false,true,'Mute sound effects','Enable music','101%','+0.5%',false])
+    assert.deepEqual(musicRequests,[])
+    assert.equal(await page.evaluate(()=>music.paused),true)
     await page.click('#sound')
     await page.click('#music')
+    await page.waitForFunction(()=>!music.paused && music.currentTime>0)
     await page.keyboard.press('d')
     await page.click('#room-up')
     assert.equal(await page.textContent('#art-version'),'Card art V4')

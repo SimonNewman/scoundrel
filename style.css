@@ -5,7 +5,7 @@ body{margin:0;background:#0a0515;min-height:100vh;display:grid;place-items:cente
 #scenery{position:fixed;inset:0;pointer-events:none;overflow:clip}
 #scenery img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 #scenery img,.ambience{scale:var(--room-zoom);transform-origin:50% var(--room-origin,50%)}
-#scenery img.current{opacity:1}
+#scenery img.visible{opacity:1}
 #scenery:after{content:"";z-index:2;position:absolute;inset:0;background:linear-gradient(#07021099,transparent 24%,transparent 72%,#08041470);pointer-events:none}
 main{width:min(100vw,177.7778vh);aspect-ratio:16/9;container-type:inline-size;position:relative;user-select:none}
 img,svg{display:block}
@@ -192,7 +192,7 @@ canvas[data-art],img[data-art][src^="art/v4/"]{display:block;image-rendering:pix
 #kills b{color:var(--gold);font-weight:normal}
 dialog{width:min(490px,85vw);padding:30px;text-align:center;color:var(--cream);font-size:19px}
 dialog::backdrop{background:#080319c7}
-#scenery:has(.ending.current):after{background:none;z-index:0}
+#scenery:has(.ending.visible):after{background:none;z-index:0}
 .ending ~ :is(#danger,main){visibility:hidden}
 .ending ~ #prompt{margin-bottom:5vh;padding:22px;border-color:var(--gold)}
 .ending ~ #prompt::backdrop{background:transparent}
@@ -241,7 +241,7 @@ h2{color:var(--gold);font-weight:normal;font-size:30px;margin:0 0 16px}
 @property --yaw{syntax:"<number>";inherits:true;initial-value:0}
 
 @media(prefers-reduced-motion:no-preference){
-  #scenery:has(#escape.current):after{
+  #scenery:has(#escape.visible):after{
     background:url(art/rooms/valley.svg) center / 100% 100% no-repeat
   }
   .card .drift{

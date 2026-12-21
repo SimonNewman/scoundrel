@@ -31,6 +31,7 @@ const seedInput = $('seed')
 seedInput.value = new URLSearchParams(location.search).get('seed') ?? ''
 const initialSeed = Scoundrel.normalizeSeed(seedInput.value) || ''
 let game = Scoundrel.start(initialSeed)
+effects.enterRoom(1)
 let roomsAvoided = 0
 let saved = {}
 // Storage throws when the browser blocks it. Play on with the defaults.
@@ -96,16 +97,16 @@ music.volume = .3
 music.muted = saved.musicMuted ?? false
 let victory = false
 function playMusic() {
-  const tracks = victory ? ['439_Goodhaven'] : ['435_The_Undercroft', '499_Ravaged_Lands', '521_The_Last_Watcher']
-  music.src = 'music/'+tracks[Math.floor(Math.random() * tracks.length)]+'.mp3'
-  resumeMusic()
-}
-function resumeMusic() {
+  if (music.muted) return music.pause()
+  if (!music.src || music.ended) {
+    const tracks = victory ? ['439_Goodhaven'] : ['435_The_Undercroft', '499_Ravaged_Lands', '521_The_Last_Watcher']
+    music.src = 'music/'+tracks[Math.floor(Math.random() * tracks.length)]+'.mp3'
+  }
   // Browsers reject playback until the player first interacts with the page.
   music.play().catch(() => {})
 }
 music.onended = playMusic
-document.addEventListener('click', resumeMusic, {once:true})
+document.addEventListener('click', playMusic, {once:true})
 
 function modal(title, message, choices) {
   $('heading').textContent = title
@@ -407,9 +408,10 @@ function render() {
   const g = game
   const ending = g.score === null ? null : g.health > 0 ? 'escape' : 'fallen'
   const won = ending === 'escape'
-  effects.enterRoom(g.turn, roomsAvoided, ending)
+  effects.enterRoom(g.turn, roomsAvoided, ending, g.health)
   if (won !== victory) {
     victory = won
+    music.removeAttribute('src')
     playMusic()
   }
   if (document.body.matches('.intro,.entering')) return
@@ -512,8 +514,7 @@ function previewResult(won) {
   const run = previewRun
   if (won) {
     const health = Math.max(1,run.health)
-    game = {...run, health, turn:Scoundrel.rooms, taken:2, deck:[], room:[],
-      discard:[...run.discard, ...run.deck, ...run.room], score:health}
+    game = {...run, health, turn:Scoundrel.rooms, taken:2, score:health}
   } else {
     game = {...run, health:0}
     game.score = Scoundrel.deathScore(game)
@@ -598,6 +599,7 @@ $('sound').onclick = () => {
 }
 $('music').onclick = () => {
   music.muted = !music.muted
+  playMusic()
   showMuted('music', music.muted, 'music')
 }
 $('restart').onclick = () => restartDialog('')
@@ -654,5 +656,4 @@ $('start').onclick = async () => {
   render()
   if (keyboard) $('room').querySelector('.card').focus()
 }
-effects.enterRoom(1)
 playMusic()

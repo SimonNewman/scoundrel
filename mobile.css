@@ -115,7 +115,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (orientation:portrait){
   /* Keep the card art and room background in proportion on tall screens. */
   #scenery img{object-fit:cover}
-  #scenery:has(#escape.current):after{background-size:cover}
+  #scenery:has(#escape.visible):after{background-size:cover}
   main{
     width:min(100%,max(340px,59dvh),700px);height:100%;aspect-ratio:auto;container-type:size;
     display:grid;grid-template-columns:1fr auto 1fr;
@@ -209,4 +209,11 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #message .seed-field input{width:min(24ch,52vw)}
   #info-message{max-height:calc(85dvh - 150px)}
   main #developer{top:16%;width:125px;max-height:75%;overflow:auto;z-index:6;font-size:12px}
+  @media (max-height:480px){
+    main{--gap:4px}
+    .equipment{min-height:0;padding:4px 2cqw}
+    #slot{width:9cqw;height:9cqw}
+    #kills{max-height:2.4em}
+    .art{inset:1cqw 20% 14cqw}
+  }
 }

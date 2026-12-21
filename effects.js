@@ -34,11 +34,25 @@ const effects = (() => {
   }
 
   let previewIndex = 0
-  function enterRoom(turn, avoided = 0, ending) {
+  function loadRoom(room, priority) {
+    const image = document.getElementById(room)
+    if (!image.src) {
+      image.fetchPriority = priority
+      image.src = 'art/rooms/wide/'+room+'.webp'
+    }
+    return image
+  }
+
+  function enterRoom(turn, avoided = 0, ending, health = 20) {
     ambience.classList.toggle('ending',!!ending)
     if (ending) return showRoom(true, ending)
     previewIndex = turn - 1 + avoided
     showRoom(previewIndex !== 0)
+    if (!document.body.classList.contains('intro')) {
+      loadRoom(turn === Scoundrel.rooms ? 'escape' : roomAt(previewIndex + 1), 'low')
+      // The strongest monster can deal 14 damage in one hit.
+      if (health <= 14) loadRoom('fallen', 'low')
+    }
   }
 
   function previewNext() {
@@ -47,14 +61,26 @@ const effects = (() => {
   }
 
   function showRoom(animate, room = roomAt(previewIndex)) {
-    const from = scenery.querySelector('.current')
-    const to = document.getElementById(room)
-    if (from === to) return
+    const current = scenery.querySelector('.current')
+    const to = loadRoom(room, 'high')
+    if (current === to) return
     stopTravel()
-    from?.classList.remove('current')
+    current?.classList.remove('current')
     to.classList.add('current')
     ambience.dataset.room = to.id
-    if (reduced.matches || !animate) return
+    // Keep the last loaded room visible if play outruns the next download.
+    if (to.complete && to.naturalWidth) revealRoom(to, animate)
+    else to.onload = () => {
+      if (to.classList.contains('current')) revealRoom(to, animate)
+    }
+  }
+
+  function revealRoom(to, animate) {
+    const from = scenery.querySelector('.visible')
+    if (from === to) return
+    from?.classList.remove('visible')
+    to.classList.add('visible')
+    if (!from || reduced.matches || !animate) return
 
     // Fade only the outgoing arch so the next room always covers the viewport.
     from.animate([
