@@ -81,8 +81,9 @@ const effects = (() => {
     const box = button.getBoundingClientRect()
     const x = (event.clientX - box.left) / box.width
     const y = (event.clientY - box.top) / box.height
-    button.style.setProperty('--x', x - .5)
-    button.style.setProperty('--y', y - .5)
+    // Touch keeps targeting the starting card even beyond its edges.
+    button.style.setProperty('--x', Math.max(0, Math.min(1, x)) - .5)
+    button.style.setProperty('--y', Math.max(0, Math.min(1, y)) - .5)
   }
 
   function delta(from, to) {

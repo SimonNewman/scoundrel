@@ -366,7 +366,24 @@ function addCard(card, slot) {
   button.style.setProperty('--drift-delay', -1.35 * slot + 's')
   button.style.setProperty('--drift-time', 5.4 + (card.art % 5) * .3 + 's')
   const maxValue = card.type === 'monster' ? 14 : 10
-  button.onpointermove = effects.tilt
+  let touch, previewOnly
+  button.onpointerenter = event => {
+    button.classList.add('tilting')
+    effects.tilt(event)
+  }
+  button.onpointerleave = () => button.classList.remove('tilting')
+  button.onpointerdown = event => {
+    touch = event.pointerType === 'touch' ? event : null
+    previewOnly = false
+  }
+  button.onpointermove = event => {
+    if (touch && Math.hypot(event.clientX-touch.clientX, event.clientY-touch.clientY) > 8) previewOnly = true
+    effects.tilt(event)
+  }
+  button.onpointerup = button.onpointercancel = event => {
+    if (touch && (event.type === 'pointercancel' || event.timeStamp-touch.timeStamp >= 400)) previewOnly = true
+    touch = null
+  }
   button.innerHTML = '<span class="surface"><span class="drift"><span class="glow"></span><span class="face"></span><span class="value">'+card.value+
     '</span><span class="foil"></span><span class="type-icon">'+icon(card.type)+'</span><span class="art"></span><span class="name '+(card.name.length > 15 ? 'long' : '')+'">'+card.name+
     '</span><span class="kind">'+card.type+'</span></span></span>'
@@ -374,7 +391,11 @@ function addCard(card, slot) {
   button.firstElementChild.style.setProperty('--shine', (card.value - 2) / (maxValue - 2))
   button.onmouseenter = button.onfocus = () => $('hint').textContent = preview(card)
   button.onmouseleave = button.onblur = () => $('hint').textContent = ''
-  button.onclick = () => choose(card)
+  button.onclick = event => {
+    // A browser can still send a click after a hold or drag. Keyboard clicks have zero detail.
+    if (previewOnly && event.detail) return event.stopPropagation()
+    choose(card)
+  }
   $('room').append(button)
   effects.deal(button,slot-1,game.avoided)
   return button
