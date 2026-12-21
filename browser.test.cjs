@@ -317,9 +317,45 @@ async function seededGame(browser) {
   await page.click('#start')
   await page.waitForSelector('.card')
   assert.deepEqual(await deck(),original)
+  // Holding Enter must not confirm combat when focus moves into the dialog.
+  await page.focus('#card12')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  assert.equal(await page.isVisible('#prompt'),true)
+  assert.equal(await page.textContent('#hp'),'20')
+  await page.keyboard.press('Enter')
+  assert.equal(await page.textContent('#hp'),'12')
   await page.click('#restart')
   await button('New game').click()
   assert.match(await page.evaluate(() => game.seed),/^[0-9A-F]{8}$/)
+
+  // Exercise web links as well as the local file's copy-seed fallback.
+  const base = 'https://scoundrel.test/game/'
+  await page.route(base+'**',route => {
+    const path = new URL(route.request().url()).pathname.slice('/game/'.length)
+    return route.fulfill({path})
+  })
+  await page.goto(base+'index.html?ref=private&seed=DUNGEON-42#invite')
+  await page.evaluate(() => {
+    history.replaceState = () => { throw new DOMException('History unavailable','SecurityError') }
+  })
+  await page.click('#start')
+  await page.waitForSelector('.card')
+  await page.click('#restart')
+  await button('Copy link').click()
+  assert.equal(await page.evaluate(()=>window.copied),base+'index.html?seed=DUNGEON-42')
+  await page.fill('#next-seed','SEED11')
+  await button('Play seed').click()
+  assert.deepEqual(await deck(),other)
+  assert.deepEqual(await page.locator('#room .card').evaluateAll(nodes=>nodes.map(n=>n.id)),
+    other.slice(0,4).map(id=>'card'+id))
+  await page.click('#restart')
+  await button('Copy link').click()
+  assert.equal(await page.evaluate(()=>window.copied),base+'index.html?seed=SEED11')
+  await page.evaluate(() => { delete history.replaceState })
+  await button('Replay seed').click()
+  assert.equal(page.url(),base+'index.html?ref=private&seed=SEED11#invite')
   await page.close()
 }
 

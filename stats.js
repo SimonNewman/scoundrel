@@ -35,9 +35,10 @@ function createRunStats(getStorage = () => localStorage) {
     stats.bestStreak = Math.max(stats.streak, stats.bestStreak)
     stats.recent.unshift({ won, score:game.score, room:game.turn, seed:game.seed })
     stats.recent.length = Math.min(stats.recent.length, 10)
+    // After a storage failure, our in-memory totals may be missing another tab's runs.
+    if (temporary) return
     try {
       getStorage().setItem(key, JSON.stringify(stats))
-      temporary = false
     } catch {
       temporary = true
     }

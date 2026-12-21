@@ -195,14 +195,16 @@ function replayRun(seed) {
   }
 }
 
-function seedUrl() {
-  const url = new URL(location.href)
+function seedUrl(base) {
+  const url = new URL(base)
   url.searchParams.set('seed', game.seed)
   return url.href
 }
 
 function updateSeedUrl() {
-  if (/^https?:$/.test(location.protocol)) history.replaceState(history.state, '', seedUrl())
+  if (!/^https?:$/.test(location.protocol)) return
+  // Browsers can block history changes. The deal must still reach the board.
+  try { history.replaceState(history.state, '', seedUrl(location.href)) } catch {}
 }
 
 // The seed stays selectable even without clipboard permission.
@@ -219,7 +221,7 @@ function showSeed() {
     copy.textContent = link ? 'Copy link' : 'Copy seed'
     copy.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(link ? seedUrl() : game.seed)
+        await navigator.clipboard.writeText(link ? seedUrl(location.origin + location.pathname) : game.seed)
         copy.textContent = 'Copied!'
       } catch {
         getSelection().selectAllChildren(code)
@@ -525,6 +527,10 @@ function previewResult(won) {
   })
 }
 document.addEventListener('keydown', event => {
+  // Holding Enter must not activate the next button when focus moves.
+  if (event.key === 'Enter' && event.repeat && event.target.matches('.card, #avoid, #options button')) {
+    return event.preventDefault()
+  }
   if (statsDialog.open || $('info').open || event.target.matches('input[type=text]')) return
   if (event.key.toLowerCase() !== 'd' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
   developer.hidden = !developer.hidden
