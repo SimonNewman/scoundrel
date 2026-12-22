@@ -23,6 +23,12 @@ async function portraitGame(browser) {
   await page.fill('#seed','DUNGEON-42')
   await page.tap('#start')
   await page.waitForSelector('.card')
+  const choice = page.locator('#choice')
+  const labels = page.locator('.hp,.pile,#choice')
+  const timings = () => labels.evaluateAll(nodes=>nodes.map(el=>
+    el.getAnimations({subtree:true}).filter(a=>a.animationName==='bob').map(a=>a.effect.getTiming())))
+  assert.equal(await choice.textContent(),'Choose 3 cards')
+  assert.deepEqual((await timings()).flat(),[])
   await page.evaluate(()=>document.fonts.ready)
   const cdp = await page.context().newCDPSession(page)
   for (const [width,height,top=0,bottom=0] of [[390,390],[320,568],[360,640],[390,844,47,34],[430,932],[768,1024],[390,844]]) {
@@ -50,6 +56,12 @@ async function portraitGame(browser) {
   assert.equal(await surface.evaluate(node=>getComputedStyle(node).transform),'none')
   await touch('touchCancel')
   await page.emulateMedia({reducedMotion:'no-preference'})
+  for (const [i,bob] of (await timings()).entries()) {
+    const text = await labels.nth(i).textContent()
+    assert.ok(bob.length >= text.replace(/\s/g,'').length)
+    assert.ok(new Set(bob.map(a=>a.duration)).size > 1)
+    assert.ok(new Set(bob.map(a=>a.delay)).size > 1)
+  }
   const rotation = () => surface.evaluate(async node => {
     await Promise.all(node.getAnimations().map(a=>a.finished))
     return new DOMMatrix(getComputedStyle(node).transform).m13
@@ -77,6 +89,7 @@ async function portraitGame(browser) {
   await cdp.detach()
   const marker = await page.locator('#track .current').elementHandle()
   await page.tap('#card26')
+  assert.equal(await choice.textContent(),'Choose 2 cards')
   assert.ok(await marker.evaluate(node=>node.isConnected))
   const weapon = await page.locator('#slot [data-art]').elementHandle()
   await page.evaluate(()=>previewResult(true))
@@ -88,6 +101,11 @@ async function portraitGame(browser) {
   await page.tap('#options button:first-child')
   await page.setViewportSize(portrait)
   assert.equal(await page.textContent('#hp'),'14')
+  assert.equal(await choice.textContent(),'Choose 1 card')
+  assert.match(await page.textContent('#status'),/14 of 20 health\. Choose 1 card\.$/)
+  for (const pile of await page.locator('.pile').all()) {
+    assert.equal(await pile.getAttribute('aria-label'),(await pile.textContent()).trim())
+  }
   assert.ok(await weapon.evaluate(node=>node.isConnected))
   assert.deepEqual(await cards(),opening.slice(2))
   await page.tap('#card14')
@@ -109,6 +127,8 @@ async function portraitGame(browser) {
   })
   for (const id of [26,27,28]) await page.tap('#card'+id)
   const [left,right] = await cards()
+  assert.equal(await choice.locator('i:visible').count(),2)
+  assert.equal(await choice.textContent(),'Choose 2 cards')
   assert.ok(left.top===right.top && left.right<right.left && left.top>opening[0].top && left.top<opening[2].top)
   await page.tap('#card29')
   assert.deepEqual(await cards(),[right])

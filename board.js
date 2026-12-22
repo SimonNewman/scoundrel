@@ -404,6 +404,34 @@ function addCard(card, slot) {
   return button
 }
 
+// Reuse the letters so changing a count doesn't restart the motion.
+function bobText(text, label) {
+  for (let i = 0; i < label.length; i++) {
+    let letter = text.children[i]
+    if (!letter) {
+      letter = document.createElement('span')
+      letter.className = 'letter'
+      letter.style.animationDelay = -Math.random() * 3 + 's'
+      letter.style.animationDuration = 2 + Math.random() + 's'
+      text.append(letter)
+    }
+    if (letter.textContent !== label[i]) letter.textContent = label[i]
+  }
+  while (text.children.length > label.length) text.lastElementChild.remove()
+}
+
+for (const text of document.querySelectorAll('[data-bob]')) {
+  const label = text.textContent
+  text.replaceChildren()
+  bobText(text, label)
+}
+
+function showPile(count, stack, size) {
+  bobText(count, String(size))
+  stack.classList.toggle('empty', !size)
+  stack.parentElement.setAttribute('aria-label', count.parentElement.textContent)
+}
+
 function render() {
   const g = game
   const ending = g.score === null ? null : g.health > 0 ? 'escape' : 'fallen'
@@ -415,9 +443,10 @@ function render() {
     playMusic()
   }
   if (document.body.matches('.intro,.entering')) return
-  $('hp').textContent = Math.max(0,g.health)
-  document.documentElement.style.setProperty('--health', Math.max(0,g.health)/20)
-  $('life').style.width = Math.max(0,g.health)*5+'%'
+  const health = Math.max(0,g.health)
+  bobText($('hp'), String(health))
+  document.documentElement.style.setProperty('--health', health/20)
+  $('life').style.width = health*5+'%'
   const cleared = won ? Scoundrel.rooms : g.turn - 1
   const track = $('track')
   if (track.getAttribute('aria-valuenow') !== String(cleared)) {
@@ -426,15 +455,17 @@ function render() {
     track.innerHTML = Array.from({length:Scoundrel.rooms}, (_, i) =>
       '<i class="'+(i < cleared ? 'done' : i === cleared ? 'current' : '')+'"></i>').join('')
   }
-  $('deck').textContent = g.deck.length
-  $('draw').classList.toggle('empty', !g.deck.length)
-  $('discard').textContent = g.discard.length
-  $('waste').classList.toggle('empty', !g.discard.length)
+  showPile($('deck'), $('draw'), g.deck.length)
+  showPile($('discard'), $('waste'), g.discard.length)
   $('hint').textContent = ''
   const target = g.turn === Scoundrel.rooms ? 2 : 3
   const left = target - g.taken
-  $('choice').innerHTML = '<i class="done"></i>'.repeat(g.taken)+'<i></i>'.repeat(left)+
-    '<span>Choose '+left+(left === 1 ? ' card' : ' cards')+'</span>'
+  document.querySelectorAll('#choice i').forEach((dot,i) => {
+    dot.hidden = i >= target
+    dot.classList.toggle('done', i < g.taken)
+  })
+  const choice = 'Choose '+left+(left === 1 ? ' card' : ' cards')
+  bobText($('choice-text'), choice)
   $('avoid').disabled = !Scoundrel.canAvoid(g)
   $('avoid').title = g.taken ? 'Already exploring this room' : g.avoided ? 'Cannot avoid two rooms in a row' :
     g.room.length < 4 ? 'Final room' : 'Move these cards to the bottom of the dungeon'
@@ -457,7 +488,7 @@ function render() {
     const button = buttons[i] || addCard(card, i + (final ? 2 : 1))
     button.setAttribute('aria-label',card.name+', '+card.type+' '+card.value+'. '+preview(card))
   })
-  $('status').textContent = 'Room '+g.turn+'. '+Math.max(0,g.health)+' health. Choose '+left+'.'
+  $('status').textContent = 'Room '+g.turn+'. '+health+' of 20 health. '+choice+'.'
 }
 let roomZoom = saved.roomZoom ?? 121
 let roomOffset = saved.roomOffset ?? 3

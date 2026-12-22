@@ -47,7 +47,7 @@
           <path fill="#ff8481" d="M3 1h4v1H3v1H2V2h1ZM9 2h1V1h3v1Z"/>
           <path fill="#fff5de" d="M3 3h2v1H4v1H3Z"/>
         </svg>
-        <div><div class="hp"><strong id="hp">20</strong> / 20 <span>HP</span></div>
+        <div><div class="hp" aria-hidden="true"><strong id="hp"></strong><span data-bob> / 20 </span><span class="unit" data-bob>HP</span></div>
         <div class="meter"><div id="life"></div></div></div>
       </div>
       <h1><img src="art/ui/title.svg" alt="Scoundrel"></h1>
@@ -75,18 +75,18 @@
       <div id="track" role="progressbar" aria-label="Rooms cleared" aria-valuemin="0" aria-valuemax="15"></div>
     </section>
     <section class="table" aria-label="Dungeon table">
-      <div class="pile">
+      <div class="pile" role="group">
         <div class="stack" id="draw"><div class="back"><img src="art/ui/skull.svg" alt=""></div></div>
-        <div>Dungeon <span id="deck"></span></div>
+        <div aria-hidden="true"><span data-bob>Dungeon</span> <span class="count" id="deck"></span></div>
       </div>
       <div id="room" aria-label="Room cards"></div>
-      <div class="pile">
+      <div class="pile" role="group">
         <div class="stack empty" id="waste"><div class="back"><img src="art/ui/gravestone.svg" alt=""></div></div>
-        <div>Discard <span id="discard"></span></div>
+        <div aria-hidden="true"><span data-bob>Discard</span> <span class="count" id="discard"></span></div>
       </div>
     </section>
     <section class="actions">
-      <div id="choice"></div>
+      <div id="choice" aria-hidden="true"><i></i><i></i><i></i><span id="choice-text"></span></div>
       <button id="avoid"></button>
     </section>
     <div id="hint" aria-live="polite"></div>
